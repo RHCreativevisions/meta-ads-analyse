@@ -273,7 +273,9 @@ def abruf(job, slug, name, konten, aktualisieren):
         fehlen = {}
         for e in G["stamm"].values():
             c = str(e.get("creative_id") or "")
-            if c and c not in G["creatives"] and str(e.get("account_id")) in konten:
+            alt = G["creatives"].get(c)
+            unvollstaendig = alt is None or ("object_story_spec" not in alt and not (alt.get("asset_feed_spec") or {}).get("link_urls"))
+            if c and unvollstaendig and str(e.get("account_id")) in konten:
                 fehlen.setdefault(str(e.get("account_id")), set()).add(c)
         if fehlen:
             pakete = [ids[i:i + 50] for ids in (sorted(v) for v in fehlen.values()) for i in range(0, len(ids), 50)]
