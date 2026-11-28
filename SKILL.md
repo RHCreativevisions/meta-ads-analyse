@@ -50,12 +50,14 @@ Bewertung oder Empfehlungen will.
 
 ## Optional anreichern
 
-- **Einstiege und Themen** (`<P>/einordnung.json`, `{ad_id: {thema, einstieg, hook_text}}`): die fertigen Videos transkribieren
+- **Einstiege, Themen und Transkripte** (`<P>/einordnung.json`, `{ad_id: {thema, einstieg, hook_text, segmente: [{start, ende, text}]}}`): die fertigen Videos transkribieren
   (nicht die Skripte, am Set wird frei gesprochen), den ersten gesprochenen Satz als `hook_text`, die Art des Einstiegs als
   `einstieg` (z. B. „Zahl oder Fakt vor Ort“, „Neugierfrage“, „Lebenslage direkt angesprochen“, „Du willst …“). Dann zeigt
-  die Seite den Abschnitt „Der erste Satz“.
+  die Seite den Abschnitt „Der erste Satz“, und die Detailansicht zeigt das Transkript (Klick springt im Video an die Stelle).
+  Kopien einer Ad (`ZZ_AUS_…`, andere Anzeigengruppe) haben eigene Creatives und Video-IDs: Einordnung über alle Video-IDs des
+  Creatives und den Namen ohne Präfix/Suffix weitergeben, nur innerhalb desselben Kontos.
 - **Medien** (`<P>/medien.json`, `{ad_id: {video, bild}}`, Pfade relativ zu `<P>` oder URLs): Web-Kopien der Videos
-  (H.264, 540 px breit) und Anzeigenbilder (`ads_get_ad_images` → `download_url`, laufen ab, darum herunterladen; vorher fragen).
+  (H.264, höchstens 960 px hoch, in `<P>/medien/`; der App-Server liefert sie mit Range, damit Sprünge im Video gehen) und Anzeigenbilder (`ads_get_ad_images` → `download_url`, laufen ab, darum herunterladen; vorher fragen).
   Meta-Bild-Hashes sind nicht die MD5 der lokalen Dateien, ein Abgleich mit Originaldateien klappt nur über den Inhalt.
 
 Nach dem Anreichern `aufbereiten.py` und `baue_seite.py` erneut.

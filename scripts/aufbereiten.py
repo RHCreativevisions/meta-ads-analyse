@@ -5,7 +5,7 @@
       [--konten 123,456]                 nur diese Werbekonten
       [--name 123="Kunde A"]             Anzeigename eines Kontos überschreiben (mehrfach)
       [--anonym]                         Konten als „Konto 1, 2 …“ (für Vorführungen)
-      [--einordnung einordnung.json]     {ad_id: {thema, einstieg, hook_text}} aus den Transkripten
+      [--einordnung einordnung.json]     {ad_id: {thema, einstieg, hook_text, segmente: [{start, ende, text}]}} aus den Transkripten
       [--medien medien.json]             {ad_id: {video: "pfad/oder/url.mp4", bild: "pfad/oder/url.jpg"}}
 
 Standardmäßig liest es <projekt>/einordnung.json und <projekt>/medien.json, wenn vorhanden.
@@ -116,7 +116,7 @@ def main():
              "format": "video" if ist_video else "static", "creative_id": str(e.get("creative_id") or ""),
              "video_id": str(vid) if vid else None, "laenge": float(v["length"]) if v.get("length") else None,
              "titel": titel, "text": (text or "")[:1200] or None, "ziel": ziel_url(c)}
-        o.update({k: x for k, x in (einord.get(i) or {}).items() if k in ("thema", "einstieg", "hook_text")})
+        o.update({k: x for k, x in (einord.get(i) or {}).items() if k in ("thema", "einstieg", "hook_text", "segmente")})
         o.update({k: x for k, x in (medien.get(i) or {}).items() if k in ("video", "bild")})
         ads.append(o)
 

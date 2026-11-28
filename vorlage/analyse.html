@@ -77,6 +77,11 @@ button[aria-pressed=true] { background: var(--ink); color: var(--panel); border-
 .werte span:last-child { font-variant-numeric: tabular-nums; }
 #detail img, #detail video { width: 100%; border-radius: 8px; background: var(--grid); }
 #detail a { color: var(--s1); }
+.transkript { display: grid; gap: 2px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+.transkript button { all: unset; display: grid; grid-template-columns: 38px 1fr; gap: 6px; padding: 3px 6px; border-radius: 5px; font-size: 12px; color: var(--ink2); cursor: pointer; }
+.transkript button:hover, .transkript button.an { background: var(--hi); color: var(--ink); }
+.transkript button:disabled { cursor: default; }
+.transkript time { color: var(--ink3); font-variant-numeric: tabular-nums; }
 .text-kurz { white-space: pre-line; color: var(--ink2); font-size: 12px; max-height: 140px; overflow: auto; }
 /* Tabellen */
 .tabwrap { overflow: auto; max-height: 620px; border: 1px solid var(--line); border-radius: 8px; }
@@ -529,6 +534,16 @@ function zeichneDetail() {
       sv.selectAll('rect').data(tg).join('rect').attr('x', (t) => xs(parseD(t.d))).attr('width', bw).attr('y', (t) => ys(t.sp)).attr('height', (t) => ys(0) - ys(t.sp)).attr('fill', 'var(--s1)').append('title').text((t) => F.dat(t.d) + ': ' + F.eur(t.sp) + ', ' + F.int(t.im) + ' Impr.');
       sv.append('text').attr('class', 'beschr').attr('x', 2).attr('y', H - 2).text('Budget je Tag im Zeitraum');
     }
+  }
+  if (a.segmente && a.segmente.length) {
+    const t = document.createElement('div'); t.className = 'transkript'; t.setAttribute('aria-label', 'Transkript');
+    const v = el.querySelector('video');
+    a.segmente.forEach((sg) => { const b = document.createElement('button'); b.type = 'button';
+      const z = document.createElement('time'); z.textContent = Math.floor(sg.start / 60) + ':' + String(Math.floor(sg.start % 60)).padStart(2, '0');
+      b.append(z, document.createTextNode(sg.text)); b.disabled = !v;
+      b.addEventListener('click', () => { v.currentTime = sg.start; v.play(); }); t.appendChild(b); });
+    if (v) v.addEventListener('timeupdate', () => { [...t.children].forEach((b, i) => { const sg = a.segmente[i], an = v.currentTime >= sg.start && v.currentTime < sg.ende; if (an !== b.classList.contains('an')) { b.classList.toggle('an', an); if (an) b.scrollIntoView({block: 'nearest'}); } }); });
+    el.appendChild(t);
   }
   if (a.hook_text || a.einstieg || a.thema) { const p = document.createElement('p'); p.className = 'text-kurz'; p.textContent = [a.thema && 'Thema: ' + a.thema, a.einstieg && 'Einstieg: ' + a.einstieg, a.hook_text && '„' + a.hook_text + '“'].filter(Boolean).join('\n'); el.appendChild(p); }
   if (a.titel || a.text) { const p = document.createElement('p'); p.className = 'text-kurz'; p.textContent = [a.titel, a.text].filter(Boolean).join('\n\n'); el.appendChild(p); }

@@ -344,7 +344,32 @@ class H(BaseHTTPRequestHandler):
                ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".mp4": "video/mp4", ".svg": "image/svg+xml"}.get(os.path.splitext(pfad)[1].lower(), "application/octet-stream")
         if not os.path.isfile(pfad):
             return self.antwort(404, {"fehler": "nicht gefunden"})
-        self.antwort(200, open(pfad, "rb").read(), typ)
+        groesse = os.path.getsize(pfad)
+        m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range") or "")
+        if not m or (not m.group(1) and not m.group(2)):
+            if groesse > 8 * 1024 * 1024:  # große Medien gestreamt, Sprünge im Video brauchen Range
+                self.send_response(200)
+                self.send_header("Content-Type", typ); self.send_header("Content-Length", str(groesse)); self.send_header("Accept-Ranges", "bytes")
+                self.end_headers()
+                with open(pfad, "rb") as f:
+                    shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+                return
+            return self.antwort(200, open(pfad, "rb").read(), typ)
+        if m.group(1):
+            a, b = int(m.group(1)), int(m.group(2)) if m.group(2) else groesse - 1
+        else:
+            a, b = max(0, groesse - int(m.group(2))), groesse - 1
+        b = min(b, groesse - 1)
+        if a > b:
+            self.send_response(416); self.send_header("Content-Range", f"bytes */{groesse}"); self.end_headers(); return
+        with open(pfad, "rb") as f:
+            f.seek(a)
+            daten = f.read(b - a + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", typ); self.send_header("Content-Length", str(len(daten)))
+        self.send_header("Content-Range", f"bytes {a}-{b}/{groesse}"); self.send_header("Accept-Ranges", "bytes")
+        self.end_headers()
+        self.wfile.write(daten)
 
     def koerper(self):
         n = int(self.headers.get("Content-Length") or 0)
