@@ -271,8 +271,11 @@ const klemm = (d) => d < MIN_D ? MIN_D : d > END ? END : d;
 const KFARBE = new Map(); KONTEN.forEach((k, i) => KFARBE.set(k.id, i < 3 ? ['var(--s1)', 'var(--s2)', 'var(--s3)'][i] : 'var(--other)'));
 const KNAME = new Map(KONTEN.map((k) => [k.id, k.name]));
 
-const S = {von: MIN_D, bis: END, konten: new Set(KONTEN.map((k) => k.id)), kampagne: '', min: 300, suche: '',
-  x: 'hook', y: 'hold', r: 'im', farbe: KONTEN.length > 1 ? 'konto' : 'kampagne', sel: null, zoom: d3.zoomIdentity,
+// ?konto=<id>[,<id>] öffnet die Seite nur mit diesen Werbekonten (unbekannte IDs werden ignoriert, sonst alle)
+const START_KONTEN = (() => { const w = (new URLSearchParams(location.search).get('konto') || '').split(',').map((x) => x.trim().replace(/^act_/, ''));
+  const t = KONTEN.map((k) => k.id).filter((id) => w.includes(id)); return t.length ? t : KONTEN.map((k) => k.id); })();
+const S = {von: MIN_D, bis: END, konten: new Set(START_KONTEN), kampagne: '', min: 300, suche: '',
+  x: 'hook', y: 'hold', r: 'im', farbe: START_KONTEN.length > 1 ? 'konto' : 'kampagne', sel: null, zoom: d3.zoomIdentity,
   sort: {key: 'sp', dir: -1}, format: '', play: null, fixDomain: null};
 
 const METRIKEN = {
@@ -327,7 +330,7 @@ function passt(r) {
 function baueFilter() {
   const box = $('f-konten');
   KONTEN.forEach((k) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'true');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(S.konten.has(k.id)));
     const i = document.createElement('i'); i.style.background = KFARBE.get(k.id); b.append(i, document.createTextNode(k.name));
     b.addEventListener('click', () => {
       if (S.konten.has(k.id) && S.konten.size === 1) return;
