@@ -4,7 +4,7 @@
   python3 app/app_bauen.py [--ziel ~/Desktop]
 
 Die App holt beim Start Updates aus dem Repository (git pull), startet den Server (app/server.py) und öffnet die Seite
-als eigenes Chrome-Fenster (ohne Chrome im Standardbrowser). Eine vorhandene App wird zu „…app.alt-<Zeit>“ umbenannt.
+als eigenes Chrome-Fenster (ohne Chrome im Standardbrowser). Eine vorhandene App wird ersetzt (sie ist nur der Starter, die Daten liegen in ~/Meta-Ads-Analyse).
 """
 import argparse, os, shutil, subprocess, sys, tempfile, time
 
@@ -37,7 +37,7 @@ def main():
         subprocess.run(["codesign", "--force", "--deep", "-s", "-", app], capture_output=True, timeout=60)
         ziel = os.path.join(ziel_ordner, NAME)
         if os.path.exists(ziel):
-            os.rename(ziel, ziel + ".alt-" + time.strftime("%Y%m%d-%H%M%S"))
+            shutil.rmtree(ziel)
         shutil.copytree(app, ziel, symlinks=True)
     print("App liegt hier:", ziel)
 
