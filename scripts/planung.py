@@ -36,6 +36,13 @@ def monate(von, bis):
     return out
 
 
+def grenze(heute=None):
+    """Ältester Tag, für den Meta noch Tageswerte liefert (Insights reichen 37 Monate zurück), auf den Monatsersten gerundet."""
+    h = heute or date.today()
+    m = h.year * 12 + h.month - 1 - 36  # 37 Monate inklusive des laufenden
+    return date(m // 12, m % 12 + 1, 1)
+
+
 def lade(P):
     return json.load(open(os.path.join(P, "roh_gesammelt.json"), encoding="utf-8"))
 
@@ -50,6 +57,8 @@ def luecken(G, konten=None):
         k = str(e.get("account_id"))
         if konten and k not in konten:
             continue
+        if (e.get("created_time") or "9")[:10] < grenze().isoformat():
+            continue  # älter als Metas Fenster: der Gesamtwert enthält Tage, die es als Tageswert nicht mehr gibt
         ges, t = geld(e.get("amount_spent")), summe.get(i, 0.0)
         if ges - t > max(TOLERANZ_EUR, ges * TOLERANZ_ANTEIL):
             out.append({"id": i, "konto": k, "name": e.get("name"), "gesamt": round(ges, 2), "tage": round(t, 2),
@@ -74,7 +83,7 @@ def main():
             if not ads:
                 continue
             start = date.fromisoformat(a.seit) if a.seit else min(date.fromisoformat(e["created_time"][:10]) for e in ads)
-            for s, u in monate(start, heute):
+            for s, u in monate(max(start, grenze(heute)), heute):
                 print(json.dumps({"ad_account_id": k, "time_range": {"since": s, "until": u}}))
     elif a.was == "luecken":
         l = luecken(G, konten)
@@ -89,7 +98,7 @@ def main():
             je_konto.setdefault(x["konto"], []).append(x)
         for k, xs in sorted(je_konto.items()):
             start = min(date.fromisoformat(x["angelegt"]) for x in xs if x["angelegt"]) if any(x["angelegt"] for x in xs) else heute - timedelta(days=365)
-            for s, u in monate(start, heute):
+            for s, u in monate(max(start, grenze(heute)), heute):
                 ids = [x["id"] for x in xs if not x["angelegt"] or x["angelegt"] <= u]
                 sets = sorted({x["adset_id"] for x in xs if x["adset_id"] and (not x["angelegt"] or x["angelegt"] <= u)})
                 for i in range(0, len(ids), 500):

@@ -99,6 +99,9 @@ th[aria-sort=descending]::after { content: " ↓"; } th[aria-sort=ascending]::af
 details summary { cursor: pointer; color: var(--ink2); }
 ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; max-width: 90ch; }
 .leer { color: var(--ink3); padding: 24px; text-align: center; }
+.zeitbox { position: relative; }
+#uebersicht { margin-top: 6px; }
+#uebersicht .selection { fill: var(--s1); fill-opacity: .14; stroke: var(--s1); stroke-opacity: .6; }
 </style>
 </head>
 <body>
@@ -117,13 +120,24 @@ ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; ma
   <label class="feld">Zeitraum
     <select id="f-preset">
       <option value="alles">Gesamte Laufzeit</option>
-      <option value="7">Letzte 7 Tage</option>
-      <option value="14">Letzte 14 Tage</option>
-      <option value="30">Letzte 30 Tage</option>
-      <option value="90">Letzte 90 Tage</option>
-      <option value="monat">Dieser Monat</option>
-      <option value="vormonat">Letzter Monat</option>
-      <option value="frei">Eigener Zeitraum</option>
+      <optgroup label="Rückblick">
+        <option value="7">Letzte 7 Tage</option>
+        <option value="14">Letzte 14 Tage</option>
+        <option value="30">Letzte 30 Tage</option>
+        <option value="90">Letzte 90 Tage</option>
+        <option value="183">Letzte 6 Monate</option>
+        <option value="365">Letzte 12 Monate</option>
+      </optgroup>
+      <optgroup label="Kalender">
+        <option value="monat">Dieser Monat</option>
+        <option value="vormonat">Letzter Monat</option>
+        <option value="quartal">Dieses Quartal</option>
+        <option value="vorquartal">Letztes Quartal</option>
+        <option value="jahr">Dieses Jahr</option>
+        <option value="vorjahr">Letztes Jahr</option>
+      </optgroup>
+      <optgroup label="Kalenderjahre" id="f-jahre"></optgroup>
+      <option value="frei">Eigener Zeitraum (Von/Bis)</option>
     </select>
   </label>
   <label class="feld">Von <input type="date" id="f-von"></label>
@@ -135,16 +149,25 @@ ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; ma
 </div>
 
 <section class="panel" aria-labelledby="h-zeit">
-  <h2 id="h-zeit">Ausspielung über die Zeit</h2>
-  <p class="sub">Budget je Tag. Ziehe mit der Maus einen Bereich auf, um den Zeitraum für alles darunter zu wählen. Doppelklick setzt auf die gesamte Laufzeit zurück.</p>
-  <div id="zeitleiste"></div>
+  <div class="kopf">
+    <div><h2 id="h-zeit">Ausspielung im Zeitraum</h2><p class="sub" id="zeit-sub"></p></div>
+    <div class="werkzeuge" style="margin:0">
+      <button type="button" id="z-zurueck" aria-label="Zeitraum um seine Länge nach vorn">◀ Früher</button>
+      <button type="button" id="z-raus">Weiter raus</button>
+      <button type="button" id="z-vor" aria-label="Zeitraum um seine Länge nach hinten">Später ▶</button>
+      <button type="button" id="z-alles">Gesamte Laufzeit</button>
+    </div>
+  </div>
+  <div id="zeitleiste" class="zeitbox"></div>
+  <div id="uebersicht" class="zeitbox"></div>
+  <p class="klein">Oben der gewählte Zeitraum, einen Bereich aufziehen zoomt hinein, Doppelklick zeigt die ganze Laufzeit. Unten die ganze Laufzeit: das helle Fenster greifen und schieben, an den Rändern breiter oder schmaler ziehen.</p>
 </section>
 
 <section class="kacheln" id="kacheln" aria-label="Kennzahlen im Zeitraum"></section>
 
 <section aria-labelledby="h-map">
   <h2 id="h-map">Creative-Map</h2>
-  <p class="sub" id="map-text">Jeder Kreis ist eine Video-Ad. Rechts oben stehen die Videos, die beides können. Die gestrichelten Linien zeigen den Median der gezeigten Videos. Zoomen mit ⌘ + Mausrad, Zwei-Finger-Geste oder +/−, Ziehen verschiebt den Ausschnitt, Klick öffnet die Details. „Zeitraffer“ schiebt ein Zeitfenster über die Laufzeit und zeigt, wie die Ads wandern.</p>
+  <p class="sub" id="map-text">Jeder Kreis ist eine Video-Ad. Rechts oben stehen die Videos, die beides können. Die gestrichelten Linien zeigen den Median der gezeigten Videos. Zoomen mit ⌘ + Mausrad, Zwei-Finger-Geste oder +/−, Ziehen verschiebt den Ausschnitt, Klick öffnet die Details. „Zeitraffer“ schiebt ein Zeitfenster über den gewählten Zeitraum und zeigt, wie die Ads wandern.</p>
   <div class="werkzeuge">
     <label class="feld">X-Achse <select id="m-x"></select></label>
     <label class="feld">Y-Achse <select id="m-y"></select></label>
@@ -153,7 +176,7 @@ ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; ma
     <button type="button" id="m-rein" aria-label="Hineinzoomen">+</button><button type="button" id="m-raus" aria-label="Herauszoomen">−</button>
     <button type="button" id="m-reset">Zoom zurücksetzen</button>
     <button type="button" id="m-play" aria-pressed="false">▶ Zeitraffer</button>
-    <label class="feld">Fenster <select id="m-fenster"><option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option></select></label>
+    <label class="feld">Fenster <select id="m-fenster"><option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option></select></label>
   </div>
   <div class="map-raster">
     <div class="panel"><div id="map"></div><div class="legende" id="map-legende"></div></div>
@@ -204,6 +227,8 @@ ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; ma
     <li>Klickrate = Link-Klicks ÷ Impressionen. Leads je 100 Aufrufe = Leads ÷ Zielseitenaufrufe × 100. Leads sind die von Meta gezählten Leads (Pixel/CAPI oder Formular), Anrufe zählt Meta nicht.</li>
     <li>Erste und letzte Ausspielung sind die Tage mit Impressionen im gewählten Zeitraum. „Angelegt“ ist das Erstelldatum der Ad.</li>
     <li>Reichweite und Frequenz lassen sich über Tage nicht addieren und fehlen deshalb.</li>
+    <li>„Letzte 7 Tage“ und die anderen Rückblicke zählen bis zum letzten vollen Tag vor dem Abruf. Meta hält Tageswerte nur für die letzten 37 Monate bereit, ältere Ausspielung fehlt deshalb auch bei Konten, die schon länger werben.</li>
+    <li>Die Zeitleiste fasst bei langen Zeiträumen zusammen: bis 120 Tage je Tag, bis gut zwei Jahre je Woche (ab Montag), darüber je Monat.</li>
   </ul></details>
 </section>
 </main>
@@ -238,10 +263,15 @@ const T = D.tage.map((r) => ({ad: r[0], d: r[1], sp: r[2], im: r[3], cpvv: r[4],
 const AT = D.adset_tage.map((r) => ({as: r[0], d: r[1], p3: r[2]}));
 const ALLE_TAGE = [...new Set(T.map((t) => t.d))].sort();
 const MIN_D = ALLE_TAGE[0], MAX_D = ALLE_TAGE[ALLE_TAGE.length - 1];
+// Ende der Zeitachse: letzter voller Tag vor dem Abruf (auch wenn zuletzt nichts lief), mindestens der letzte Datentag
+const END = (() => { const e = (D.meta.erstellt || '').slice(0, 10); const v = e ? fmtD(d3.utcDay.offset(parseD(e), -1)) : MAX_D; return v > MAX_D ? v : MAX_D; })();
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const tageZw = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
+const klemm = (d) => d < MIN_D ? MIN_D : d > END ? END : d;
 const KFARBE = new Map(); KONTEN.forEach((k, i) => KFARBE.set(k.id, i < 3 ? ['var(--s1)', 'var(--s2)', 'var(--s3)'][i] : 'var(--other)'));
 const KNAME = new Map(KONTEN.map((k) => [k.id, k.name]));
 
-const S = {von: MIN_D, bis: MAX_D, konten: new Set(KONTEN.map((k) => k.id)), kampagne: '', min: 300, suche: '',
+const S = {von: MIN_D, bis: END, konten: new Set(KONTEN.map((k) => k.id)), kampagne: '', min: 300, suche: '',
   x: 'hook', y: 'hold', r: 'im', farbe: KONTEN.length > 1 ? 'konto' : 'kampagne', sel: null, zoom: d3.zoomIdentity,
   sort: {key: 'sp', dir: -1}, format: '', play: null, fixDomain: null};
 
@@ -307,10 +337,21 @@ function baueFilter() {
     box.appendChild(b);
   });
   fuelleKampagnen();
-  $('f-von').min = $('f-bis').min = MIN_D; $('f-von').max = $('f-bis').max = MAX_D;
+  $('f-von').min = $('f-bis').min = MIN_D; $('f-von').max = $('f-bis').max = END;
+  const jahre = d3.range(+MIN_D.slice(0, 4), +END.slice(0, 4) + 1);
+  if (jahre.length > 1) jahre.reverse().forEach((j) => $('f-jahre').appendChild(new Option(String(j), 'j' + j))); else $('f-jahre').remove();
+  [...$('f-preset').querySelectorAll('option')].forEach((o) => { const r = presetBereich(o.value); if (r && (r[1] < MIN_D || r[0] > END)) o.disabled = true; });
   $('f-preset').addEventListener('change', (e) => setzePreset(e.target.value));
-  $('f-von').addEventListener('change', (e) => { if (e.target.value) { S.von = e.target.value; $('f-preset').value = 'frei'; alles(); } });
-  $('f-bis').addEventListener('change', (e) => { if (e.target.value) { S.bis = e.target.value; $('f-preset').value = 'frei'; alles(); } });
+  const datum = () => { let v = $('f-von').value, b = $('f-bis').value; if (!v || !b) return; if (v > b) [v, b] = [b, v];
+    setze(v, b); };
+  $('f-von').addEventListener('change', datum); $('f-bis').addEventListener('change', datum);
+  $('z-zurueck').addEventListener('click', () => schiebe(-1)); $('z-vor').addEventListener('click', () => schiebe(1));
+  $('z-raus').addEventListener('click', () => { const n = tageZw(S.von, S.bis) + 1, mitte = d3.utcDay.offset(parseD(S.von), Math.floor(n / 2));
+    let v = fmtD(d3.utcDay.offset(mitte, -n)), b = fmtD(d3.utcDay.offset(mitte, n - 1));
+    if (v < MIN_D) { b = klemm(fmtD(d3.utcDay.offset(parseD(b), tageZw(v, MIN_D)))); v = MIN_D; }
+    if (b > END) { v = klemm(fmtD(d3.utcDay.offset(parseD(v), -tageZw(END, b)))); b = END; }
+    setze(v, b); });
+  $('z-alles').addEventListener('click', () => setzePreset('alles'));
   $('f-kampagne').addEventListener('change', (e) => { S.kampagne = e.target.value; alles(); });
   $('f-min').addEventListener('input', (e) => { S.min = +e.target.value || 0; zeichneMap(true); });
   $('f-suche').addEventListener('input', (e) => { S.suche = e.target.value.trim(); alles(); });
@@ -329,48 +370,145 @@ function fuelleKampagnen() {
   k.forEach(([id, name]) => sel.add(new Option(name, id)));
   sel.value = k.some(([id]) => id === alt) ? alt : ''; S.kampagne = sel.value;
 }
+// [von, bis] eines Zeitraums, ungekürzt (null für „frei“)
+function presetBereich(p) {
+  const ende = parseD(END), q3 = d3.utcMonth.every(3);
+  const bis = (start, iv) => fmtD(d3.utcDay.offset(iv.offset(start, 1), -1));
+  if (p === 'alles') return [MIN_D, END];
+  if (p === 'monat') return [fmtD(d3.utcMonth.floor(ende)), END];
+  if (p === 'vormonat') { const m = d3.utcMonth.offset(d3.utcMonth.floor(ende), -1); return [fmtD(m), bis(m, d3.utcMonth)]; }
+  if (p === 'quartal') return [fmtD(q3.floor(ende)), END];
+  if (p === 'vorquartal') { const m = d3.utcMonth.offset(q3.floor(ende), -3); return [fmtD(m), fmtD(d3.utcDay.offset(d3.utcMonth.offset(m, 3), -1))]; }
+  if (p === 'jahr') return [fmtD(d3.utcYear.floor(ende)), END];
+  if (p === 'vorjahr') { const j = d3.utcYear.offset(d3.utcYear.floor(ende), -1); return [fmtD(j), bis(j, d3.utcYear)]; }
+  if (p[0] === 'j') return [p.slice(1) + '-01-01', p.slice(1) + '-12-31'];
+  if (+p) return [fmtD(d3.utcDay.offset(ende, -(+p - 1))), END];
+  return null;
+}
 function setzePreset(p) {
-  const ende = parseD(MAX_D);
-  if (p === 'alles') { S.von = MIN_D; S.bis = MAX_D; }
-  else if (p === 'monat') { S.von = fmtD(d3.utcMonth.floor(ende)); S.bis = MAX_D; }
-  else if (p === 'vormonat') { const m = d3.utcMonth.offset(d3.utcMonth.floor(ende), -1); S.von = fmtD(m); S.bis = fmtD(d3.utcDay.offset(d3.utcMonth.offset(m, 1), -1)); }
-  else if (+p) { S.von = fmtD(d3.utcDay.offset(ende, -(+p - 1))); S.bis = MAX_D; }
-  if (S.von < MIN_D) S.von = MIN_D;
-  alles();
+  const r = presetBereich(p);
+  if (!r) { $('f-von').focus(); return; }
+  setze(r[0], r[1], p);
+}
+// Zeitraum setzen (gekürzt auf die Daten) und alles neu zeichnen
+function setze(v, b, preset) {
+  v = klemm(v); b = klemm(b); if (b < v) b = v;
+  S.von = v; S.bis = b; $('f-preset').value = preset || (v === MIN_D && b === END ? 'alles' : 'frei'); alles();
+}
+// um die eigene Länge vor oder zurück; ganze Kalendermonate (Monat, Quartal, Jahr) springen um Monate
+function schiebe(r) {
+  const n = tageZw(S.von, S.bis) + 1, dv = parseD(S.von), db = d3.utcDay.offset(parseD(S.bis), 1);
+  let v, b;
+  if (+d3.utcMonth.floor(dv) === +dv && +d3.utcMonth.floor(db) === +db) {
+    const k = d3.utcMonth.count(dv, db);
+    v = fmtD(d3.utcMonth.offset(dv, r * k)); b = fmtD(d3.utcDay.offset(d3.utcMonth.offset(db, r * k), -1));
+  } else { v = fmtD(d3.utcDay.offset(dv, r * n)); b = fmtD(d3.utcDay.offset(parseD(S.bis), r * n)); }
+  if (v < MIN_D) { v = MIN_D; b = klemm(fmtD(d3.utcDay.offset(parseD(MIN_D), n - 1))); }
+  if (b > END) { b = END; v = klemm(fmtD(d3.utcDay.offset(parseD(END), -(n - 1)))); }
+  setze(v, b);
 }
 
 // ---------- Zeitleiste ----------
-let brush, brushG, zx, brushStill = false;
-function zeichneZeit() {
-  const el = $('zeitleiste'); el.replaceChildren();
-  const W = Math.max(320, el.clientWidth || 900), H = 120, m = {l: 48, r: 12, t: 8, b: 22};
-  const tage = d3.rollups(T.filter((t) => { const a = AD.get(t.ad); return a && S.konten.has(a.konto); }), (v) => d3.sum(v, (t) => t.sp), (t) => t.d)
-    .map(([d, sp]) => ({d: parseD(d), sp})).sort((a, b) => a.d - b.d);
-  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img').attr('aria-label', 'Budget je Tag');
-  zx = d3.scaleUtc([parseD(MIN_D), d3.utcDay.offset(parseD(MAX_D), 1)], [m.l, W - m.r]);
-  const y = d3.scaleLinear([0, d3.max(tage, (t) => t.sp) || 1], [H - m.b, m.t]).nice();
-  svg.append('g').attr('class', 'achse').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(zx).ticks(W / 90).tickFormat(d3.utcFormat('%d.%m.')).tickSizeOuter(0));
-  svg.append('g').attr('class', 'achse').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat((v) => F.eur0(v)).tickSize(0)).call((g) => g.select('.domain').remove());
-  const bw = Math.max(1, (zx(d3.utcDay.offset(parseD(MIN_D), 1)) - zx(parseD(MIN_D))) - 1);
-  svg.append('g').selectAll('rect').data(tage).join('rect').attr('x', (t) => zx(t.d)).attr('width', bw).attr('y', (t) => y(t.sp)).attr('height', (t) => y(0) - y(t.sp))
-    .attr('fill', 'var(--s1)').attr('opacity', .75).append('title').text((t) => F.dat(fmtD(t.d)) + ': ' + F.eur(t.sp));
-  brush = d3.brushX().extent([[m.l, m.t], [W - m.r, H - m.b]]).on('end', (e) => {
-    if (brushStill) return;
-    if (!e.selection) { S.von = MIN_D; S.bis = MAX_D; $('f-preset').value = 'alles'; alles(); return; }
-    const [a, b] = e.selection.map(zx.invert);
-    S.von = fmtD(d3.utcDay.round(a)); S.bis = fmtD(d3.utcDay.offset(d3.utcDay.round(b), -1));
-    if (S.bis < S.von) S.bis = S.von;
-    $('f-preset').value = 'frei'; alles();
-  });
-  brushG = svg.append('g').call(brush);
-  svg.on('dblclick', () => { S.von = MIN_D; S.bis = MAX_D; $('f-preset').value = 'alles'; alles(); });
-  setzeBrush();
+// Budget je Tag für die gewählten Konten, Kampagne und Suche (zwischengespeichert)
+let TB_KEY = '', TB = [];
+function tagesBudget() {
+  const key = [...S.konten].sort().join(',') + '|' + S.kampagne + '|' + S.suche + '|' + S.farbe;
+  if (key === TB_KEY) return TB;
+  const m = new Map();
+  for (const t of T) { const a = AD.get(t.ad); if (!a || !S.konten.has(a.konto) || !passt({a})) continue; m.set(t.d, (m.get(t.d) || 0) + t.sp); }
+  TB_KEY = key; TB = [...m].map(([d, sp]) => ({d, sp})).sort((x, y) => d3.ascending(x.d, y.d));
+  return TB;
 }
-function setzeBrush() {
-  if (!brushG) return; brushStill = true;
-  if (S.von === MIN_D && S.bis === MAX_D) brushG.call(brush.move, null);
-  else brushG.call(brush.move, [zx(parseD(S.von)), zx(d3.utcDay.offset(parseD(S.bis), 1))]);
-  brushStill = false;
+function eimer(n) { return n <= 120 ? {iv: d3.utcDay, t: 'Tag'} : n <= 800 ? {iv: d3.utcMonday, t: 'Woche'} : {iv: d3.utcMonth, t: 'Monat'}; }
+function eimern(daten, von, bis, iv) {
+  const m = new Map();
+  for (const t of daten) { if (t.d < von || t.d > bis) continue; const k = +iv.floor(parseD(t.d)); m.set(k, (m.get(k) || 0) + t.sp); }
+  return [...m].map(([k, sp]) => ({d: new Date(k), sp})).sort((x, y) => x.d - y.d);
+}
+function zeitFormat(n) {
+  const tt = (d) => String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.';
+  return (d, i) => {
+    if (n <= 120) return tt(d) + (i === 0 || (d.getUTCMonth() === 0 && d.getUTCDate() === 1) ? d.getUTCFullYear() : '');
+    const m = d.getUTCMonth();
+    if (m === 0) return String(d.getUTCFullYear());
+    return MON[m] + (i === 0 ? ' ' + d.getUTCFullYear() : '');
+  };
+}
+function zeitTicks(sc, n, W) {
+  // bei wenigen Tagen: je Tag mittig unter dem Balken
+  if (n <= 31) { const [a, b] = sc.domain(), k = Math.max(1, Math.ceil(n / Math.max(2, W / 64)));
+    return d3.utcDay.range(a, b).filter((d, i) => i % k === 0).map((d) => d3.utcHour.offset(d, 12)); }
+  return sc.ticks(Math.max(2, Math.round(W / 95)));
+}
+function eimerText(e, d) {
+  if (e.t === 'Tag') return F.dat(fmtD(d));
+  if (e.t === 'Woche') return 'Woche ab ' + F.dat(fmtD(d));
+  return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+function zeichneZeit() {
+  const el = $('zeitleiste'), ue = $('uebersicht'); el.replaceChildren(); ue.replaceChildren();
+  const W = Math.max(320, el.clientWidth || 900), H = 150, m = {l: 56, r: 12, t: 10, b: 22};
+  const [fv, fb] = S.playAlt ? S.playAlt : [S.von, S.bis];
+  const n = tageZw(fv, fb) + 1, e = eimer(n), daten = tagesBudget();
+  const bars = eimern(daten, fv, fb, e.iv);
+  const x = d3.scaleUtc([parseD(fv), d3.utcDay.offset(parseD(fb), 1)], [m.l, W - m.r]);
+  const y = d3.scaleLinear([0, d3.max(bars, (t) => t.sp) || 1], [H - m.b, m.t]).nice();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+    .attr('aria-label', 'Budget je ' + e.t + ' von ' + F.dat(fv) + ' bis ' + F.dat(fb));
+  svg.append('g').attr('class', 'raster').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(zeitTicks(x, n, W)).tickFormat(zeitFormat(n)).tickSizeOuter(0));
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat((v) => F.eur0(v)).tickSize(0)).call((g) => g.select('.domain').remove());
+  if (S.playAlt) svg.append('rect').attr('x', x(parseD(S.von))).attr('width', Math.max(2, x(d3.utcDay.offset(parseD(S.bis), 1)) - x(parseD(S.von))))
+    .attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'var(--s1)').attr('opacity', .12);
+  const tipZ = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  const gb = svg.append('g');
+  const breite = (t) => { const x0 = Math.max(m.l, x(t.d)), x1 = Math.min(W - m.r, x(e.iv.offset(t.d, 1))); return [x0, x1 - x0]; };
+  gb.selectAll('rect').data(bars).join('rect')
+    .attr('x', (t) => breite(t)[0]).attr('width', (t) => { const w = breite(t)[1]; return Math.max(1, w > 4 ? w - 2 : w - .5); })
+    .attr('y', (t) => y(t.sp)).attr('height', (t) => Math.max(0, y(0) - y(t.sp))).attr('rx', (t) => Math.min(2, breite(t)[1] / 4))
+    .attr('fill', 'var(--s1)').attr('opacity', .8);
+  if (!bars.length) svg.append('text').attr('class', 'beschr').attr('x', (m.l + W - m.r) / 2).attr('y', H / 2).attr('text-anchor', 'middle').text('In diesem Zeitraum keine Ausspielung');
+  // Hover: ganze Spalte als Ziel
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px, py] = d3.pointer(ev, el); const d = e.iv.floor(x.invert(d3.pointer(ev)[0])); const t = bars.find((b) => +b.d === +d);
+      tipZ.html(''); tipZ.append('b').text(eimerText(e, d)); const z = tipZ.append('div'); z.append('span').text('Budget'); z.append('span').text(F.eur(t ? t.sp : 0));
+      tipZ.style('display', 'block').style('left', Math.min(px + 14, el.clientWidth - 200) + 'px').style('top', Math.max(0, py - 50) + 'px');
+    }).on('pointerleave', () => tipZ.style('display', 'none'));
+  const bF = d3.brushX().extent([[m.l, m.t], [W - m.r, H - m.b]]).on('end', (ev) => {
+    if (!ev.sourceEvent || !ev.selection || S.playAlt) return;
+    const [a, b] = ev.selection.map(x.invert);
+    const v = fmtD(d3.utcDay.round(a)), bi = fmtD(d3.utcDay.offset(d3.utcDay.round(b), -1));
+    setze(v, bi < v ? v : bi);
+  });
+  svg.append('g').call(bF).on('dblclick', () => { if (!S.playAlt) setzePreset('alles'); });
+  const summe = d3.sum(bars, (t) => t.sp);
+  $('zeit-sub').textContent = 'Budget je ' + e.t + ' · ' + F.dat(fv) + ' bis ' + F.dat(fb) + ' · ' + nf0.format(n) + (n === 1 ? ' Tag' : ' Tage') + ' · zusammen ' + F.eur0(summe);
+  $('z-zurueck').disabled = fv <= MIN_D || !!S.playAlt; $('z-vor').disabled = fb >= END || !!S.playAlt;
+  $('z-raus').disabled = (fv <= MIN_D && fb >= END) || !!S.playAlt; $('z-alles').disabled = !!S.playAlt;
+
+  // Übersicht über die ganze Laufzeit mit verschiebbarem Fenster
+  const HU = 58, mu = {l: m.l, r: m.r, t: 4, b: 20}, na = tageZw(MIN_D, END) + 1, eu = eimer(na);
+  const xu = d3.scaleUtc([parseD(MIN_D), d3.utcDay.offset(parseD(END), 1)], [mu.l, W - mu.r]);
+  const bu = eimern(daten, MIN_D, END, eu.iv);
+  const yu = d3.scaleLinear([0, d3.max(bu, (t) => t.sp) || 1], [HU - mu.b, mu.t]);
+  const su = d3.select(ue).append('svg').attr('viewBox', `0 0 ${W} ${HU}`).attr('width', '100%').attr('role', 'img').attr('aria-label', 'Ganze Laufzeit mit gewähltem Zeitraum');
+  su.append('g').selectAll('rect').data(bu).join('rect')
+    .attr('x', (t) => xu(t.d)).attr('width', (t) => Math.max(1, xu(eu.iv.offset(t.d, 1)) - xu(t.d) - (xu(eu.iv.offset(t.d, 1)) - xu(t.d) > 3 ? 1 : 0)))
+    .attr('y', (t) => yu(t.sp)).attr('height', (t) => yu(0) - yu(t.sp)).attr('fill', 'var(--other)').attr('opacity', .7);
+  su.append('g').attr('class', 'achse').attr('transform', `translate(0,${HU - mu.b})`).call(d3.axisBottom(xu).tickValues(zeitTicks(xu, na, W)).tickFormat(zeitFormat(na)).tickSizeOuter(0));
+  const bU = d3.brushX().extent([[mu.l, mu.t], [W - mu.r, HU - mu.b]])
+    .on('brush', (ev) => { if (!ev.sourceEvent || !ev.selection) return; const [a, b] = ev.selection.map(xu.invert);
+      $('zeit-sub').textContent = 'Zeitraum ' + F.dat(fmtD(d3.utcDay.round(a))) + ' bis ' + F.dat(fmtD(d3.utcDay.offset(d3.utcDay.round(b), -1))) + ' (loslassen zum Übernehmen)'; })
+    .on('end', (ev) => {
+      if (!ev.sourceEvent || S.playAlt) return;
+      if (!ev.selection) { setzePreset('alles'); return; }
+      const [a, b] = ev.selection.map(xu.invert);
+      const v = fmtD(d3.utcDay.round(a)), bi = fmtD(d3.utcDay.offset(d3.utcDay.round(b), -1));
+      setze(v, bi < v ? v : bi);
+    });
+  const gU = su.append('g').call(bU);
+  gU.call(bU.move, [xu(parseD(S.von)), Math.max(xu(parseD(S.von)) + 3, xu(d3.utcDay.offset(parseD(S.bis), 1)))]);
 }
 
 // ---------- Kacheln ----------
@@ -490,18 +628,18 @@ function zeigeTip(e, r) {
 }
 function spiele() {
   const b = $('m-play');
-  if (S.play) { clearInterval(S.play); S.play = null; S.fixDomain = null; b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ Zeitraffer'; S.von = S.playAlt[0]; S.bis = S.playAlt[1]; alles(); return; }
-  const fen = +$('m-fenster').value, ende = parseD(MAX_D); let t = d3.utcDay.offset(parseD(MIN_D), fen - 1);
+  if (S.play) { clearInterval(S.play); S.play = null; S.fixDomain = null; b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ Zeitraffer'; S.von = S.playAlt[0]; S.bis = S.playAlt[1]; S.playAlt = null; alles(); return; }
+  const fen = Math.min(+$('m-fenster').value, tageZw(S.von, S.bis) + 1), ende = parseD(S.bis); let t = d3.utcDay.offset(parseD(S.von), fen - 1);
   if (t > ende) t = ende;
   const schritt = Math.max(1, Math.round((ende - t) / 864e5 / 60));
   // Achsen für den ganzen Lauf festhalten, damit die Kreise wandern statt die Achsen
   const frames = []; for (let d = t; d <= ende; d = d3.utcDay.offset(d, schritt)) frames.push([fmtD(d3.utcDay.offset(d, -(fen - 1))), fmtD(d)]);
-  if (frames.length && frames[frames.length - 1][1] !== MAX_D) frames.push([fmtD(d3.utcDay.offset(ende, -(fen - 1))), MAX_D]);
+  if (frames.length && frames[frames.length - 1][1] !== S.bis) frames.push([fmtD(d3.utcDay.offset(ende, -(fen - 1))), S.bis]);
   let mxv = 0, myv = 0;
   frames.forEach(([v, bi]) => rechne(v, bi, S.konten).filter((r) => r.a.format === 'video' && r.im >= S.min && passt(r)).forEach((r) => { if (isFinite(r[S.x])) mxv = Math.max(mxv, r[S.x] || 0); if (isFinite(r[S.y])) myv = Math.max(myv, r[S.y] || 0); }));
   S.fixDomain = {x: [0, (mxv || .1) * 1.05], y: [0, (myv || .1) * 1.05]};
-  S.playAlt = [S.von, S.bis]; let i = 0; b.setAttribute('aria-pressed', 'true'); b.textContent = '■ Anhalten';
-  const tick = () => { if (i >= frames.length) { spiele(); return; } [S.von, S.bis] = frames[i++]; $('f-preset').value = 'frei'; alles(true); };
+  S.playAlt = [S.von, S.bis]; zeichneZeit(); let i = 0; b.setAttribute('aria-pressed', 'true'); b.textContent = '■ Anhalten';
+  const tick = () => { if (i >= frames.length) { spiele(); return; } [S.von, S.bis] = frames[i++]; alles(true); };
   tick(); S.play = setInterval(tick, 700);
 }
 
@@ -649,7 +787,7 @@ function alles(anim) {
   $('f-von').value = S.von; $('f-bis').value = S.bis;
   MAPROWS = rechne(S.von, S.bis, S.konten).filter(passt);
   zeichneKacheln(MAPROWS); zeichneMap(anim !== false); zeichneTabelle(); zeichneGruppen(MAPROWS); zeichneKurven(); zeichneDetail();
-  if (!S.play) setzeBrush();
+  zeichneZeit();
   $('untertitel').textContent = KONTEN.filter((k) => S.konten.has(k.id)).map((k) => k.name).join(' · ') + ' — ' + F.dat(S.von) + ' bis ' + F.dat(S.bis);
 }
 $('stand').textContent = 'Datenstand ' + F.dat((D.meta.erstellt || '').slice(0, 10)) + ' · Ausspielung ' + F.dat(MIN_D) + ' bis ' + F.dat(MAX_D) + ' · ' + ADS.length + ' Ads';
@@ -661,7 +799,7 @@ if ((D.meta.luecken || []).length) {
   el.lastChild.textContent = 'Meta hat für diese Ads nicht alle Tage geliefert, es fehlen ' + F.eur(fehl) + ' Budget. Summen und Raten dieser Ads sind zu niedrig: '
     + l.slice(0, 6).map((x) => x.name).join(', ') + (l.length > 6 ? ' …' : '') + '. Abhilfe: Abruf erneut starten („Aktualisieren“), er holt Lücken gezielt nach.';
 }
-baueFilter(); baueMap(); zeichneZeit(); alles(false);
+baueFilter(); baueMap(); alles(false);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(zeichneZeit, 200); });
 })();
 </script>

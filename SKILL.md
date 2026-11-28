@@ -69,6 +69,9 @@ Nach dem Anreichern `aufbereiten.py` und `baue_seite.py` erneut.
   Anzeigengruppe auf deren exakte 3-s-Plays im Zeitraum hochgerechnet. **Hold-Rate** = ThruPlays ÷ 3-s-Plays.
 - Leads = Metas Leads (Pixel/CAPI/Formular). Anrufe zählt Meta nicht. Reichweite/Frequenz sind über Tage nicht addierbar.
 - Unter 1.000 Impressionen im Zeitraum = „Tendenz“ (hohl in der Map).
+- **Zeitraum:** Rückblicke (7 Tage bis 12 Monate), Kalender (Monat, Quartal, Jahr, Vorperioden), jedes Kalenderjahr der Daten
+  und frei per Von/Bis. Die Zeitleiste zeigt nur den gewählten Zeitraum (bis 120 Tage je Tag, bis gut zwei Jahre je Woche,
+  darüber je Monat), darunter die ganze Laufzeit mit verschiebbarem Fenster. Rückblicke zählen bis zum Tag vor dem Abruf.
 
 ## Fallen (gemessen)
 
@@ -77,6 +80,9 @@ Nach dem Anreichern `aufbereiten.py` und `baue_seite.py` erneut.
 - `limit` zählt Ads, nicht Zeilen. `filtering amount_spent > 0` wirkt auf den ganzen Zeitraum, Nulltage kommen trotzdem.
 - `3_second_video_plays` gibt es nicht auf Ad-Ebene, nur Anzeigengruppe/Kampagne/Konto.
 - `object_ids` liefert alles in einer Antwort (kein Cursor), bis 1.000 IDs.
+- Meta hält Tageswerte nur **37 Monate** vor. `planung.py` fängt deshalb frühestens am Monatsersten vor 36 Monaten an, und
+  Ads, die vor dieser Grenze angelegt wurden, zählen nicht als Lücke. Bei Konten, die schon jahrelang werben, der Person sagen,
+  dass ältere Ausspielung nicht mehr abrufbar ist.
 - Große Antworten landen als Datei in `<sitzung>/tool-results/`. `sammle.py` liest sie dort, nicht abtippen.
 - Videotitel in Meta können vertauscht sein (Titel ≠ gesprochener Inhalt). Bei Zweifeln die Transkripte nehmen.
 
@@ -86,4 +92,4 @@ Kein Projektordner, keine Rohdaten, keine Konto-IDs, keine Kundennamen ins Repos
 Dateien. `hooks/pre-commit` (einmal `git config core.hooksPath hooks`) bricht ab, wenn eine Datei lange Zahlenfolgen wie
 Meta-IDs, Geldbeträge in Daten oder Wörter aus `~/.config/meta-ads-analyse/sperrliste.txt` (eine Zeile je Kundenname, liegt
 nur lokal) enthält. Prüfen von Hand: `python3 scripts/pruefe_leck.py`.
-Zum Ausprobieren ohne echte Daten: `python3 scripts/demo_daten.py --projekt /tmp/demo && python3 scripts/baue_seite.py --projekt /tmp/demo`.
+Zum Ausprobieren ohne echte Daten: `python3 scripts/demo_daten.py --projekt /tmp/demo [--start 2023-11-01 --tage 1100] && python3 scripts/baue_seite.py --projekt /tmp/demo` (mit `--tage 1100` ein Konto über drei Jahre).

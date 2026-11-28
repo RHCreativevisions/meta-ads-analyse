@@ -14,11 +14,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--projekt", required=True)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--start", default="2026-06-01", help="erster Tag (JJJJ-MM-TT)")
+    ap.add_argument("--tage", type=int, default=150, help="Laufzeit in Tagen, z. B. 1000 für ein Konto mit mehreren Jahren")
     a = ap.parse_args()
     R = random.Random(a.seed)
     P = os.path.abspath(os.path.expanduser(a.projekt))
     os.makedirs(P, exist_ok=True)
-    start, tage_n = date(2026, 6, 1), 150
+    start, tage_n = date.fromisoformat(a.start), a.tage
     konten = [{"id": "demo-konto-1", "name": "Beispiel GmbH"}, {"id": "demo-konto-2", "name": "Muster & Co"}]
     ads, tage, adset_tage = [], [], {}
     n = 0
@@ -27,11 +29,11 @@ def main():
             kamp = f"{['Leads', 'Recruiting', 'Ratgeber'][c]} | Welle {c + 1}"
             for s in range(2):
                 adset = f"demo-adset-{ki}{c}{s}"
-                for j in range(R.randint(3, 6)):
+                for j in range(R.randint(3, 6) * max(1, tage_n // 300)):
                     n += 1
                     video = R.random() < .65
                     beginn = R.randint(0, tage_n - 30)
-                    dauer = R.randint(14, tage_n - beginn)
+                    dauer = R.randint(14, min(tage_n - beginn, 200))
                     hook0, hold0 = R.uniform(.12, .42), R.uniform(.18, .6)
                     drift = R.uniform(-.25, .1)
                     laenge = R.choice([18, 24, 32, 45, 58]) if video else None
@@ -66,7 +68,7 @@ def main():
                             x = adset_tage.setdefault((adset, dt), [adset, dt, 0, 0])
                             x[2] += p3; x[3] += im
     tage.sort(key=lambda r: (r[1], r[0]))
-    meta = {"erstellt": "2026-11-28T12:00:00", "konten": konten, "waehrung": "EUR", "von": tage[0][1], "bis": tage[-1][1], "luecken": [], "demo": True}
+    meta = {"erstellt": (start + timedelta(days=tage_n + 30)).isoformat() + "T12:00:00", "konten": konten, "waehrung": "EUR", "von": tage[0][1], "bis": tage[-1][1], "luecken": [], "demo": True}
     json.dump({"meta": meta, "ads": ads, "tage": tage, "adset_tage": sorted(adset_tage.values(), key=lambda r: (r[1], r[0]))},
               open(os.path.join(P, "daten.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print(f"Demo: {len(ads)} Ads, {len(tage)} Tageszeilen → {P}/daten.json")
