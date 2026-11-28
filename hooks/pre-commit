@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bricht den Commit ab, wenn Kunden- oder Kontodaten drinstecken (scripts/pruefe_leck.py).
+exec /usr/bin/python3 "$(git rev-parse --show-toplevel)/scripts/pruefe_leck.py" --staged

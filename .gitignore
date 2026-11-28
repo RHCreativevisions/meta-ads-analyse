@@ -1,0 +1,15 @@
+# Nie Kundendaten ins Repository
+roh/
+roh_gesammelt.json
+daten.json
+einordnung.json
+medien.json
+projekt.json
+*.jsonl
+tool-results/
+analyse.html
+!vorlage/analyse.html
+!beispiel/analyse.html
+__pycache__/
+.DS_Store
+*.pyc

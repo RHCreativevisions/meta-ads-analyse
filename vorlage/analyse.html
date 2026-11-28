@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITEL__</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2; --panel: #fcfcfb; --line: #e2e1dc; --grid: #ecebe7;
+  --ink: #0b0b0b; --ink2: #52514e; --ink3: #807f7a;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --other: #a3a29c; --ref: #b9b8b2;
+  --sel: #0b0b0b; --hi: rgba(42,120,214,.12);
+  --r: 10px; --gap: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark;
+    --bg: #111110; --panel: #1a1a19; --line: #2d2d2b; --grid: #262624;
+    --ink: #f0efec; --ink2: #c3c2b7; --ink3: #8f8e88;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --other: #6b6a65; --ref: #55544f;
+    --sel: #f0efec; --hi: rgba(57,135,229,.18); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+main { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; display: grid; gap: 28px; }
+h1 { font-size: 24px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 18px; margin: 0 0 4px; font-weight: 620; }
+p { margin: 0; }
+.sub { color: var(--ink2); max-width: 78ch; }
+.klein { color: var(--ink3); font-size: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.kopf { display: flex; justify-content: space-between; gap: 16px; align-items: end; flex-wrap: wrap; }
+/* Filter */
+.filter { padding: 10px 0; display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: end; border-bottom: 1px solid var(--line); }
+.feld { display: grid; gap: 3px; font-size: 12px; color: var(--ink2); }
+.feld input, .feld select, button { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 7px; padding: 5px 8px; min-height: 32px; }
+.feld input[type=number] { width: 90px; }
+.feld input[type=search] { width: 180px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--ink3); }
+button[aria-pressed=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; gap: 6px; align-items: center; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+/* Kacheln */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kachel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 2px; }
+.kachel b { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Map */
+.map-raster { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
+@media (max-width: 980px) { .map-raster { grid-template-columns: 1fr; } }
+#map { position: relative; }
+#map svg { display: block; width: 100%; height: auto; touch-action: none; }
+.werkzeuge { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); align-items: center; }
+.legende i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+.legende .ring { background: none; border: 1.5px solid var(--ink3); }
+.achse text { fill: var(--ink3); font-size: 11px; }
+.achse path, .achse line { stroke: var(--line); }
+.raster line { stroke: var(--grid); }
+.raster path { display: none; }
+.beschr { font-size: 11px; fill: var(--ink2); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  font-size: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.12); min-width: 180px; z-index: 5; display: none; }
+.tip b { display: block; margin-bottom: 4px; font-weight: 620; }
+.tip div { display: flex; justify-content: space-between; gap: 12px; color: var(--ink2); }
+.tip div span:last-child { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Detail */
+#detail { position: sticky; top: 12px; display: grid; gap: 10px; }
+#detail h3 { margin: 0; font-size: 15px; font-weight: 620; word-break: break-word; }
+.werte { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.werte div { display: grid; }
+.werte span:first-child { font-size: 11px; color: var(--ink3); }
+.werte span:last-child { font-variant-numeric: tabular-nums; }
+#detail img, #detail video { width: 100%; border-radius: 8px; background: var(--grid); }
+#detail a { color: var(--s1); }
+.text-kurz { white-space: pre-line; color: var(--ink2); font-size: 12px; max-height: 140px; overflow: auto; }
+/* Tabellen */
+.tabwrap { overflow: auto; max-height: 620px; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--panel); font-weight: 600; color: var(--ink2); cursor: pointer; user-select: none; z-index: 1; }
+th:first-child, td:first-child, th.links, td.links { text-align: left; }
+td.name { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--hi); }
+tbody tr[aria-selected=true] { outline: 2px solid var(--s1); outline-offset: -2px; }
+th[aria-sort=descending]::after { content: " ↓"; } th[aria-sort=ascending]::after { content: " ↑"; }
+.badge { display: inline-block; font-size: 10.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink3); margin-left: 6px; }
+.punkt { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+details summary { cursor: pointer; color: var(--ink2); }
+ul.methode { color: var(--ink2); padding-left: 18px; display: grid; gap: 4px; max-width: 90ch; }
+.leer { color: var(--ink3); padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+<header class="kopf">
+  <div>
+    <h1 id="titel">__TITEL__</h1>
+    <p class="sub" id="untertitel"></p>
+  </div>
+  <p class="klein" id="stand"></p>
+</header>
+
+<div class="panel" id="luecken" role="status" hidden style="border-color: var(--s2)"></div>
+
+<div class="filter" role="region" aria-label="Filter">
+  <label class="feld">Zeitraum
+    <select id="f-preset">
+      <option value="alles">Gesamte Laufzeit</option>
+      <option value="7">Letzte 7 Tage</option>
+      <option value="14">Letzte 14 Tage</option>
+      <option value="30">Letzte 30 Tage</option>
+      <option value="90">Letzte 90 Tage</option>
+      <option value="monat">Dieser Monat</option>
+      <option value="vormonat">Letzter Monat</option>
+      <option value="frei">Eigener Zeitraum</option>
+    </select>
+  </label>
+  <label class="feld">Von <input type="date" id="f-von"></label>
+  <label class="feld">Bis <input type="date" id="f-bis"></label>
+  <div class="feld">Werbekonten <div class="chips" id="f-konten"></div></div>
+  <label class="feld">Kampagne <select id="f-kampagne"><option value="">Alle Kampagnen</option></select></label>
+  <label class="feld">Min. Impressionen <input type="number" id="f-min" min="0" step="100" value="300"></label>
+  <label class="feld">Suche <input type="search" id="f-suche" placeholder="Ad-Name, Titel …"></label>
+</div>
+
+<section class="panel" aria-labelledby="h-zeit">
+  <h2 id="h-zeit">Ausspielung über die Zeit</h2>
+  <p class="sub">Budget je Tag. Ziehe mit der Maus einen Bereich auf, um den Zeitraum für alles darunter zu wählen. Doppelklick setzt auf die gesamte Laufzeit zurück.</p>
+  <div id="zeitleiste"></div>
+</section>
+
+<section class="kacheln" id="kacheln" aria-label="Kennzahlen im Zeitraum"></section>
+
+<section aria-labelledby="h-map">
+  <h2 id="h-map">Creative-Map</h2>
+  <p class="sub" id="map-text">Jeder Kreis ist eine Video-Ad. Rechts oben stehen die Videos, die beides können. Die gestrichelten Linien zeigen den Median der gezeigten Videos. Zoomen mit ⌘ + Mausrad, Zwei-Finger-Geste oder +/−, Ziehen verschiebt den Ausschnitt, Klick öffnet die Details. „Zeitraffer“ schiebt ein Zeitfenster über die Laufzeit und zeigt, wie die Ads wandern.</p>
+  <div class="werkzeuge">
+    <label class="feld">X-Achse <select id="m-x"></select></label>
+    <label class="feld">Y-Achse <select id="m-y"></select></label>
+    <label class="feld">Kreisgröße <select id="m-r"><option value="im">Impressionen</option><option value="sp">Budget</option><option value="le">Leads</option></select></label>
+    <label class="feld">Farbe <select id="m-farbe"><option value="konto">Werbekonto</option><option value="kampagne">Gewählte Kampagne hervorheben</option><option value="status">Aktiv / aus</option></select></label>
+    <button type="button" id="m-rein" aria-label="Hineinzoomen">+</button><button type="button" id="m-raus" aria-label="Herauszoomen">−</button>
+    <button type="button" id="m-reset">Zoom zurücksetzen</button>
+    <button type="button" id="m-play" aria-pressed="false">▶ Zeitraffer</button>
+    <label class="feld">Fenster <select id="m-fenster"><option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option></select></label>
+  </div>
+  <div class="map-raster">
+    <div class="panel"><div id="map"></div><div class="legende" id="map-legende"></div></div>
+    <aside class="panel" id="detail" aria-live="polite"><p class="klein">Klicke auf einen Kreis oder eine Tabellenzeile, um eine Ad im Detail zu sehen.</p></aside>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="h-videos">
+  <div class="kopf"><div><h2 id="h-videos">Alle Ads im Zeitraum</h2><p class="sub">Videos und Statics zusammen. Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet die Details. „Tendenz“ heißt unter 1.000 Impressionen im Zeitraum.</p></div>
+    <div class="werkzeuge"><label class="feld">Format <select id="t-format"><option value="">Alle</option><option value="video">Nur Videos</option><option value="static">Nur Statics</option></select></label><button type="button" id="t-csv">Als CSV laden</button></div></div>
+  <div class="tabwrap"><table id="t-ads"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h-kurven">
+  <h2 id="h-kurven">Aufmerksamkeitskurven</h2>
+  <p class="sub">Anteil der Impressionen, die bis zu einer Sekunde noch zuschauen, für die zehn Videos mit den meisten Impressionen im Zeitraum (und die gewählte Ad). Punkte aus Meta: 3 s, 25, 50, 75, 95 und 100 % der Länge.</p>
+  <div id="kurven"></div><div class="legende" id="kurven-legende"></div>
+</section>
+
+<section class="panel" id="sek-einstiege" aria-labelledby="h-einstiege" hidden>
+  <h2 id="h-einstiege">Der erste Satz</h2>
+  <p class="sub">Video-Ads nach Art des Einstiegs (aus der Einordnung der Transkripte), Hook und Hold gewichtet nach Impressionen.</p>
+  <div class="tabwrap"><table id="t-einstiege"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h-ziele">
+  <h2 id="h-ziele">Zielseiten im Vergleich</h2>
+  <p class="sub">Alle Ads nach der Ziel-URL ihres Creatives (ohne UTM-Parameter). Wähle oben einen Zeitraum, um Versionen einer Seite gegeneinander zu stellen.</p>
+  <div class="tabwrap"><table id="t-ziele"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h-kampagnen">
+  <h2 id="h-kampagnen">Kampagnen nach Format</h2>
+  <div class="tabwrap"><table id="t-kampagnen"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h-monate">
+  <h2 id="h-monate">Nach Monat</h2>
+  <div class="tabwrap"><table id="t-monate"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section aria-labelledby="h-methode">
+  <details><summary id="h-methode">Wie gerechnet wird</summary>
+  <ul class="methode">
+    <li>Alle Werte kommen aus der Meta-Marketing-Schnittstelle (Meta-Ads-MCP), Tageswerte je Ad, summiert über den gewählten Zeitraum.</li>
+    <li>Hook-Rate = 3-Sekunden-Plays ÷ Impressionen. Meta liefert die 3-Sekunden-Plays nicht je Ad. Sie werden je Tag aus Budget ÷ Kosten je Videoansicht geschätzt und je Anzeigengruppe auf deren exakten Wert im Zeitraum hochgerechnet.</li>
+    <li>Hold-Rate = ThruPlays ÷ 3-Sekunden-Plays, also wer von den Eingestiegenen bis Sekunde 15 bleibt (bei kürzeren Videos bis zum Ende).</li>
+    <li>Klickrate = Link-Klicks ÷ Impressionen. Leads je 100 Aufrufe = Leads ÷ Zielseitenaufrufe × 100. Leads sind die von Meta gezählten Leads (Pixel/CAPI oder Formular), Anrufe zählt Meta nicht.</li>
+    <li>Erste und letzte Ausspielung sind die Tage mit Impressionen im gewählten Zeitraum. „Angelegt“ ist das Erstelldatum der Ad.</li>
+    <li>Reichweite und Frequenz lassen sich über Tage nicht addieren und fehlen deshalb.</li>
+  </ul></details>
+</section>
+</main>
+
+<script id="daten" type="application/json">__DATEN__</script>
+<script>
+(() => {
+'use strict';
+const D = JSON.parse(document.getElementById('daten').textContent);
+const LOC = 'de-DE', WAE = D.meta.waehrung || 'EUR';
+const $ = (id) => document.getElementById(id);
+const nf0 = new Intl.NumberFormat(LOC, {maximumFractionDigits: 0});
+const nf1 = new Intl.NumberFormat(LOC, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const eur = new Intl.NumberFormat(LOC, {style: 'currency', currency: WAE, maximumFractionDigits: 2});
+const eur0 = new Intl.NumberFormat(LOC, {style: 'currency', currency: WAE, maximumFractionDigits: 0});
+const F = {
+  int: (v) => v == null || isNaN(v) ? '–' : nf0.format(v),
+  pct: (v) => v == null || !isFinite(v) ? '–' : nf1.format(v * 100) + ' %',
+  eur: (v) => v == null || !isFinite(v) ? '–' : eur.format(v),
+  eur0: (v) => v == null || !isFinite(v) ? '–' : eur0.format(v),
+  num: (v) => v == null || !isFinite(v) ? '–' : nf1.format(v),
+  s: (v) => v == null || !isFinite(v) ? '–' : nf1.format(v) + ' s',
+  dat: (s) => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : '–',
+  datk: (s) => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' : '–',
+};
+const parseD = d3.utcParse('%Y-%m-%d'), fmtD = d3.utcFormat('%Y-%m-%d');
+
+// ---------- Daten ----------
+const KONTEN = D.meta.konten; // [{id, name}]
+const ADS = D.ads; const AD = new Map(ADS.map((a) => [a.id, a]));
+const T = D.tage.map((r) => ({ad: r[0], d: r[1], sp: r[2], im: r[3], cpvv: r[4], pl: r[5], p25: r[6], p50: r[7], p75: r[8], p95: r[9], p100: r[10], th: r[11], avg: r[12], kl: r[13], lpv: r[14], le: r[15]}));
+const AT = D.adset_tage.map((r) => ({as: r[0], d: r[1], p3: r[2]}));
+const ALLE_TAGE = [...new Set(T.map((t) => t.d))].sort();
+const MIN_D = ALLE_TAGE[0], MAX_D = ALLE_TAGE[ALLE_TAGE.length - 1];
+const KFARBE = new Map(); KONTEN.forEach((k, i) => KFARBE.set(k.id, i < 3 ? ['var(--s1)', 'var(--s2)', 'var(--s3)'][i] : 'var(--other)'));
+const KNAME = new Map(KONTEN.map((k) => [k.id, k.name]));
+
+const S = {von: MIN_D, bis: MAX_D, konten: new Set(KONTEN.map((k) => k.id)), kampagne: '', min: 300, suche: '',
+  x: 'hook', y: 'hold', r: 'im', farbe: KONTEN.length > 1 ? 'konto' : 'kampagne', sel: null, zoom: d3.zoomIdentity,
+  sort: {key: 'sp', dir: -1}, format: '', play: null, fixDomain: null};
+
+const METRIKEN = {
+  hook: {t: 'Hook-Rate', f: F.pct}, hold: {t: 'Hold-Rate', f: F.pct}, ctr: {t: 'Klickrate', f: F.pct},
+  ende: {t: 'Bis zum Ende gesehen', f: F.pct}, l100: {t: 'Leads je 100 Aufrufe', f: F.num}, cpm: {t: 'CPM', f: F.eur},
+};
+
+// Kennzahlen eines Satzes Tageszeilen je Ad, mit Abgleich der 3-s-Plays je Anzeigengruppe
+function rechne(von, bis, konten) {
+  const per = new Map();
+  for (const t of T) {
+    if (t.d < von || t.d > bis) continue;
+    const a = AD.get(t.ad); if (!a || !konten.has(a.konto)) continue;
+    let o = per.get(t.ad);
+    if (!o) { o = {ad: a, sp: 0, im: 0, pl: 0, p25: 0, p50: 0, p75: 0, p95: 0, p100: 0, th: 0, avgw: 0, kl: 0, lpv: 0, le: 0, est: 0, tage: 0, erste: null, letzte: null}; per.set(t.ad, o); }
+    o.sp += t.sp; o.im += t.im; o.pl += t.pl; o.p25 += t.p25; o.p50 += t.p50; o.p75 += t.p75; o.p95 += t.p95; o.p100 += t.p100;
+    o.th += t.th; o.avgw += t.avg * t.pl; o.kl += t.kl; o.lpv += t.lpv; o.le += t.le;
+    if (t.cpvv > 0) o.est += t.sp / t.cpvv;
+    if (t.im > 0) { o.tage++; if (!o.erste || t.d < o.erste) o.erste = t.d; if (!o.letzte || t.d > o.letzte) o.letzte = t.d; }
+  }
+  const exakt = new Map(), schaetz = new Map();
+  for (const t of AT) { if (t.d < von || t.d > bis) continue; exakt.set(t.as, (exakt.get(t.as) || 0) + t.p3); }
+  for (const o of per.values()) if (o.ad.format === 'video') schaetz.set(o.ad.adset_id, (schaetz.get(o.ad.adset_id) || 0) + o.est);
+  const rows = [];
+  for (const o of per.values()) {
+    if (o.im <= 0 && o.sp <= 0) continue;
+    const a = o.ad, ex = exakt.get(a.adset_id), es = schaetz.get(a.adset_id);
+    let p3 = null;
+    if (a.format === 'video') { p3 = o.est * (ex && es ? ex / es : 1); if (o.im) p3 = Math.min(p3, o.im); }
+    rows.push({
+      id: a.id, a, sp: o.sp, im: o.im, kl: o.kl, lpv: o.lpv, le: o.le, th: o.th, p3, tage: o.tage, erste: o.erste, letzte: o.letzte,
+      hook: p3 != null && o.im ? p3 / o.im : null,
+      hold: p3 ? o.th / p3 : null,
+      ende: a.format === 'video' && o.im ? o.p100 / o.im : null,
+      ctr: o.im ? o.kl / o.im : null, cpc: o.kl ? o.sp / o.kl : null, cpm: o.im ? o.sp / o.im * 1000 : null,
+      cpl: o.le ? o.sp / o.le : null, l100: o.lpv ? o.le / o.lpv * 100 : null, cpa: o.lpv ? o.sp / o.lpv : null,
+      avg: o.pl ? o.avgw / o.pl : null,
+      kurve: a.format === 'video' && o.im ? [[0, 1], [3, p3 / o.im], ...(a.laenge ? [[.25, o.p25], [.5, o.p50], [.75, o.p75], [.95, o.p95], [1, o.p100]].map(([q, n]) => [a.laenge * q, n / o.im]) : [])].sort((x, y) => x[0] - y[0]) : null,
+      tendenz: o.im < 1000,
+    });
+  }
+  return rows;
+}
+
+function passt(r) {
+  if (S.kampagne && S.farbe !== 'kampagne' && r.a.kampagne_id !== S.kampagne) return false;
+  if (S.suche) { const q = S.suche.toLowerCase(); if (!((r.a.name || '') + ' ' + (r.a.titel || '') + ' ' + (r.a.kampagne || '') + ' ' + (r.a.adset || '')).toLowerCase().includes(q)) return false; }
+  return true;
+}
+
+// ---------- Filter ----------
+function baueFilter() {
+  const box = $('f-konten');
+  KONTEN.forEach((k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'true');
+    const i = document.createElement('i'); i.style.background = KFARBE.get(k.id); b.append(i, document.createTextNode(k.name));
+    b.addEventListener('click', () => {
+      if (S.konten.has(k.id) && S.konten.size === 1) return;
+      S.konten.has(k.id) ? S.konten.delete(k.id) : S.konten.add(k.id);
+      b.setAttribute('aria-pressed', S.konten.has(k.id)); fuelleKampagnen(); alles();
+    });
+    box.appendChild(b);
+  });
+  fuelleKampagnen();
+  $('f-von').min = $('f-bis').min = MIN_D; $('f-von').max = $('f-bis').max = MAX_D;
+  $('f-preset').addEventListener('change', (e) => setzePreset(e.target.value));
+  $('f-von').addEventListener('change', (e) => { if (e.target.value) { S.von = e.target.value; $('f-preset').value = 'frei'; alles(); } });
+  $('f-bis').addEventListener('change', (e) => { if (e.target.value) { S.bis = e.target.value; $('f-preset').value = 'frei'; alles(); } });
+  $('f-kampagne').addEventListener('change', (e) => { S.kampagne = e.target.value; alles(); });
+  $('f-min').addEventListener('input', (e) => { S.min = +e.target.value || 0; zeichneMap(true); });
+  $('f-suche').addEventListener('input', (e) => { S.suche = e.target.value.trim(); alles(); });
+  const ms = ['m-x', 'm-y'];
+  ms.forEach((id, j) => { const sel = $(id); Object.entries(METRIKEN).forEach(([k, m]) => sel.add(new Option(m.t, k))); sel.value = j ? S.y : S.x;
+    sel.addEventListener('change', () => { S[j ? 'y' : 'x'] = sel.value; S.zoom = d3.zoomIdentity; S.fixDomain = null; zeichneMap(true, true); }); });
+  $('m-r').addEventListener('change', (e) => { S.r = e.target.value; zeichneMap(true); });
+  $('m-farbe').value = S.farbe;
+  $('m-farbe').addEventListener('change', (e) => { S.farbe = e.target.value; alles(); });
+  $('t-format').addEventListener('change', (e) => { S.format = e.target.value; zeichneTabelle(); });
+  $('t-csv').addEventListener('click', csv);
+}
+function fuelleKampagnen() {
+  const sel = $('f-kampagne'), alt = sel.value; sel.length = 1;
+  const k = d3.rollups(ADS.filter((a) => S.konten.has(a.konto)), (v) => v[0].kampagne, (a) => a.kampagne_id).sort((x, y) => d3.ascending(x[1], y[1]));
+  k.forEach(([id, name]) => sel.add(new Option(name, id)));
+  sel.value = k.some(([id]) => id === alt) ? alt : ''; S.kampagne = sel.value;
+}
+function setzePreset(p) {
+  const ende = parseD(MAX_D);
+  if (p === 'alles') { S.von = MIN_D; S.bis = MAX_D; }
+  else if (p === 'monat') { S.von = fmtD(d3.utcMonth.floor(ende)); S.bis = MAX_D; }
+  else if (p === 'vormonat') { const m = d3.utcMonth.offset(d3.utcMonth.floor(ende), -1); S.von = fmtD(m); S.bis = fmtD(d3.utcDay.offset(d3.utcMonth.offset(m, 1), -1)); }
+  else if (+p) { S.von = fmtD(d3.utcDay.offset(ende, -(+p - 1))); S.bis = MAX_D; }
+  if (S.von < MIN_D) S.von = MIN_D;
+  alles();
+}
+
+// ---------- Zeitleiste ----------
+let brush, brushG, zx, brushStill = false;
+function zeichneZeit() {
+  const el = $('zeitleiste'); el.replaceChildren();
+  const W = Math.max(320, el.clientWidth || 900), H = 120, m = {l: 48, r: 12, t: 8, b: 22};
+  const tage = d3.rollups(T.filter((t) => { const a = AD.get(t.ad); return a && S.konten.has(a.konto); }), (v) => d3.sum(v, (t) => t.sp), (t) => t.d)
+    .map(([d, sp]) => ({d: parseD(d), sp})).sort((a, b) => a.d - b.d);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img').attr('aria-label', 'Budget je Tag');
+  zx = d3.scaleUtc([parseD(MIN_D), d3.utcDay.offset(parseD(MAX_D), 1)], [m.l, W - m.r]);
+  const y = d3.scaleLinear([0, d3.max(tage, (t) => t.sp) || 1], [H - m.b, m.t]).nice();
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(zx).ticks(W / 90).tickFormat(d3.utcFormat('%d.%m.')).tickSizeOuter(0));
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat((v) => F.eur0(v)).tickSize(0)).call((g) => g.select('.domain').remove());
+  const bw = Math.max(1, (zx(d3.utcDay.offset(parseD(MIN_D), 1)) - zx(parseD(MIN_D))) - 1);
+  svg.append('g').selectAll('rect').data(tage).join('rect').attr('x', (t) => zx(t.d)).attr('width', bw).attr('y', (t) => y(t.sp)).attr('height', (t) => y(0) - y(t.sp))
+    .attr('fill', 'var(--s1)').attr('opacity', .75).append('title').text((t) => F.dat(fmtD(t.d)) + ': ' + F.eur(t.sp));
+  brush = d3.brushX().extent([[m.l, m.t], [W - m.r, H - m.b]]).on('end', (e) => {
+    if (brushStill) return;
+    if (!e.selection) { S.von = MIN_D; S.bis = MAX_D; $('f-preset').value = 'alles'; alles(); return; }
+    const [a, b] = e.selection.map(zx.invert);
+    S.von = fmtD(d3.utcDay.round(a)); S.bis = fmtD(d3.utcDay.offset(d3.utcDay.round(b), -1));
+    if (S.bis < S.von) S.bis = S.von;
+    $('f-preset').value = 'frei'; alles();
+  });
+  brushG = svg.append('g').call(brush);
+  svg.on('dblclick', () => { S.von = MIN_D; S.bis = MAX_D; $('f-preset').value = 'alles'; alles(); });
+  setzeBrush();
+}
+function setzeBrush() {
+  if (!brushG) return; brushStill = true;
+  if (S.von === MIN_D && S.bis === MAX_D) brushG.call(brush.move, null);
+  else brushG.call(brush.move, [zx(parseD(S.von)), zx(d3.utcDay.offset(parseD(S.bis), 1))]);
+  brushStill = false;
+}
+
+// ---------- Kacheln ----------
+function zeichneKacheln(rows) {
+  const s = (k) => d3.sum(rows, (r) => r[k]); const v = rows.filter((r) => r.a.format === 'video' && r.p3);
+  const sp = s('sp'), im = s('im'), kl = s('kl'), le = s('le'), lpv = s('lpv');
+  const p3 = d3.sum(v, (r) => r.p3), imv = d3.sum(v, (r) => r.im), th = d3.sum(v, (r) => r.th);
+  const k = [['Budget', F.eur0(sp)], ['Impressionen', F.int(im)], ['Link-Klicks', F.int(kl)], ['Klickrate', F.pct(im ? kl / im : null)],
+    ['Zielseitenaufrufe', F.int(lpv)], ['Leads', F.int(le)], ['€ je Lead', F.eur(le ? sp / le : null)],
+    ['Ø Hook-Rate Videos', F.pct(imv ? p3 / imv : null)], ['Ø Hold-Rate Videos', F.pct(p3 ? th / p3 : null)], ['Aktive Ads', F.int(rows.length)]];
+  $('kacheln').replaceChildren(...k.map(([t, w]) => { const d = document.createElement('div'); d.className = 'kachel'; d.innerHTML = '<b></b><span class="klein"></span>'; d.firstChild.textContent = w; d.lastChild.textContent = t; return d; }));
+}
+
+// ---------- Map ----------
+const MW = 860, MH = 560, MM = {l: 56, r: 16, t: 14, b: 44};
+let mapSvg, gPlot, gX, gY, gRaster, gMed, gKreise, gBeschr, zoomer, tip;
+function farbe(r) {
+  if (S.farbe === 'status') return r.a.aktiv ? 'var(--s1)' : 'var(--other)';
+  if (S.farbe === 'kampagne') return !S.kampagne || r.a.kampagne_id === S.kampagne ? 'var(--s1)' : 'var(--other)';
+  return KFARBE.get(r.a.konto) || 'var(--other)';
+}
+function baueMap() {
+  const el = $('map');
+  mapSvg = d3.select(el).append('svg').attr('viewBox', `0 0 ${MW} ${MH}`).attr('role', 'img').attr('aria-label', 'Creative-Map: Video-Ads nach Hook- und Hold-Rate');
+  mapSvg.append('defs').append('clipPath').attr('id', 'plotclip').append('rect').attr('x', MM.l).attr('y', MM.t).attr('width', MW - MM.l - MM.r).attr('height', MH - MM.t - MM.b);
+  gRaster = mapSvg.append('g').attr('class', 'raster');
+  gX = mapSvg.append('g').attr('class', 'achse').attr('transform', `translate(0,${MH - MM.b})`);
+  gY = mapSvg.append('g').attr('class', 'achse').attr('transform', `translate(${MM.l},0)`);
+  mapSvg.append('text').attr('id', 'xl').attr('x', MW - MM.r).attr('y', MH - 8).attr('text-anchor', 'end').attr('class', 'beschr');
+  mapSvg.append('text').attr('id', 'yl').attr('x', MM.l + 6).attr('y', MM.t + 12).attr('class', 'beschr');
+  gPlot = mapSvg.append('g').attr('clip-path', 'url(#plotclip)');
+  gMed = gPlot.append('g'); gKreise = gPlot.append('g'); gBeschr = gPlot.append('g');
+  tip = d3.select(el).append('div').attr('class', 'tip');
+  zoomer = d3.zoom().scaleExtent([1, 60]).extent([[MM.l, MM.t], [MW - MM.r, MH - MM.b]]).translateExtent([[MM.l, MM.t], [MW - MM.r, MH - MM.b]])
+    .filter((e) => (e.type !== 'wheel' || e.ctrlKey || e.metaKey) && !e.button)
+    .on('zoom', (e) => { S.zoom = e.transform; zeichneMap(false); });
+  mapSvg.call(zoomer).on('dblclick.zoom', null);
+  $('m-reset').addEventListener('click', () => mapSvg.transition().duration(400).call(zoomer.transform, d3.zoomIdentity));
+  $('m-rein').addEventListener('click', () => mapSvg.transition().duration(300).call(zoomer.scaleBy, 1.8));
+  $('m-raus').addEventListener('click', () => mapSvg.transition().duration(300).call(zoomer.scaleBy, 1 / 1.8));
+  $('m-play').addEventListener('click', spiele);
+}
+let MAPROWS = [];
+function zeichneMap(anim, neuDomain) {
+  const mx = METRIKEN[S.x], my = METRIKEN[S.y];
+  const rows = MAPROWS.filter((r) => r.a.format === 'video' && r.im >= S.min && r[S.x] != null && r[S.y] != null && isFinite(r[S.x]) && isFinite(r[S.y]));
+  const dom = S.fixDomain || {x: [0, (d3.max(rows, (r) => r[S.x]) || .1) * 1.08], y: [0, (d3.max(rows, (r) => r[S.y]) || .1) * 1.08]};
+  const x0 = d3.scaleLinear(dom.x, [MM.l, MW - MM.r]), y0 = d3.scaleLinear(dom.y, [MH - MM.b, MM.t]);
+  const x = S.zoom.rescaleX(x0), y = S.zoom.rescaleY(y0);
+  const rmax = d3.max(MAPROWS.filter((r) => r.a.format === 'video'), (r) => r[S.r]) || 1;
+  const rr = d3.scaleSqrt([0, rmax], [3, 26]);
+  const tf = (m) => (v) => m.f === F.pct ? nf0.format(v * 100) + ' %' : m.f(v);
+  const T0 = anim ? 450 : 0;
+  gX.transition().duration(T0).call(d3.axisBottom(x).ticks(8).tickFormat(tf(mx)).tickSizeOuter(0));
+  gY.transition().duration(T0).call(d3.axisLeft(y).ticks(7).tickFormat(tf(my)).tickSizeOuter(0));
+  gRaster.selectAll('*').remove();
+  gRaster.append('g').attr('transform', `translate(0,${MH - MM.b})`).call(d3.axisBottom(x).ticks(8).tickSize(-(MH - MM.t - MM.b)).tickFormat(''));
+  gRaster.append('g').attr('transform', `translate(${MM.l},0)`).call(d3.axisLeft(y).ticks(7).tickSize(-(MW - MM.l - MM.r)).tickFormat(''));
+  d3.select('#xl').text(mx.t + ' →'); d3.select('#yl').text('↑ ' + my.t);
+  const medx = d3.median(rows, (r) => r[S.x]), medy = d3.median(rows, (r) => r[S.y]);
+  gMed.selectAll('*').remove();
+  if (rows.length > 2) {
+    gMed.append('line').attr('x1', x(medx)).attr('x2', x(medx)).attr('y1', MM.t).attr('y2', MH - MM.b).attr('stroke', 'var(--ref)').attr('stroke-dasharray', '4 4');
+    gMed.append('line').attr('x1', MM.l).attr('x2', MW - MM.r).attr('y1', y(medy)).attr('y2', y(medy)).attr('stroke', 'var(--ref)').attr('stroke-dasharray', '4 4');
+  }
+  const k = S.zoom.k;
+  const sorted = rows.slice().sort((a, b) => b[S.r] - a[S.r]); // große zuerst, kleine obenauf
+  gKreise.selectAll('circle').data(sorted, (r) => r.id).join(
+    (en) => en.append('circle').attr('cx', (r) => x(r[S.x])).attr('cy', (r) => y(r[S.y])).attr('r', 0),
+    (up) => up, (ex) => ex.transition().duration(T0).attr('r', 0).remove())
+    .attr('tabindex', 0).style('cursor', 'pointer')
+    .on('pointerenter pointermove', (e, r) => zeigeTip(e, r)).on('pointerleave', () => tip.style('display', 'none'))
+    .on('click', (e, r) => waehle(r.id)).on('keydown', (e, r) => { if (e.key === 'Enter') waehle(r.id); })
+    .transition().duration(T0)
+    .attr('cx', (r) => x(r[S.x])).attr('cy', (r) => y(r[S.y])).attr('r', (r) => rr(r[S.r]) * Math.min(1.6, Math.sqrt(k)))
+    .attr('fill', (r) => r.tendenz ? 'var(--panel)' : farbe(r)).attr('fill-opacity', (r) => r.tendenz ? 1 : .8)
+    .attr('stroke', (r) => r.id === S.sel ? 'var(--sel)' : r.tendenz ? farbe(r) : 'var(--panel)')
+    .attr('stroke-width', (r) => r.id === S.sel ? 3 : r.tendenz ? 1.6 : 1.5);
+  // Beschriftung: die größten sichtbaren Kreise, beim Zoomen mehr
+  const sicht = sorted.filter((r) => { const cx = x(r[S.x]), cy = y(r[S.y]); return cx >= MM.l && cx <= MW - MM.r && cy >= MM.t && cy <= MH - MM.b; });
+  const n = Math.min(sicht.length, Math.round(6 + 6 * Math.log2(k)));
+  const wahl = sicht.slice(0, n); if (S.sel && !wahl.some((r) => r.id === S.sel)) { const s = sicht.find((r) => r.id === S.sel); if (s) wahl.push(s); }
+  gBeschr.selectAll('*').remove();
+  const boxen = [], kreise = sicht.map((r) => ({x: x(r[S.x]), y: y(r[S.y]), r: rr(r[S.r]) * Math.min(1.6, Math.sqrt(k)), id: r.id}));
+  if (T0 === 0) beschrifte();
+  else setTimeout(beschrifte, T0 + 20);
+  function beschrifte() {
+    wahl.forEach((r) => {
+      const name = kurzname(r.a); const t = gBeschr.append('text').attr('class', 'beschr').text(name);
+      const tw = t.node().getComputedTextLength() || name.length * 6, th = 12, c = kreise.find((q) => q.id === r.id);
+      const kand = [{x: c.x + c.r + 4, y: c.y + 4, a: 'start'}, {x: c.x - c.r - 4, y: c.y + 4, a: 'end'}, {x: c.x, y: c.y - c.r - 5, a: 'middle'}, {x: c.x, y: c.y + c.r + 13, a: 'middle'}];
+      const box = (q) => { const x0 = q.a === 'start' ? q.x : q.a === 'end' ? q.x - tw : q.x - tw / 2; return {x0, x1: x0 + tw, y0: q.y - th, y1: q.y + 3}; };
+      const frei = (b) => b.x0 >= MM.l && b.x1 <= MW - MM.r && b.y0 >= MM.t && b.y1 <= MH - MM.b && !boxen.some((o) => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1))
+        && !kreise.some((q) => q.id !== r.id && q.x + q.r > b.x0 && q.x - q.r < b.x1 && q.y + q.r > b.y0 && q.y - q.r < b.y1);
+      const w = kand.find((q) => frei(box(q)));
+      if (!w && r.id !== S.sel) { t.remove(); return; }
+      const q = w || kand[0]; boxen.push(box(q)); t.attr('x', q.x).attr('y', q.y).attr('text-anchor', q.a);
+    });
+  }
+  // Legende
+  const leg = $('map-legende'); leg.replaceChildren();
+  const eintrag = (f, txt, ring) => { const s = document.createElement('span'); const i = document.createElement('i'); if (ring) i.className = 'ring'; else i.style.background = f; s.append(i, document.createTextNode(txt)); leg.appendChild(s); };
+  if (S.farbe === 'konto') KONTEN.filter((k2) => S.konten.has(k2.id)).forEach((k2, i) => i < 3 ? eintrag(KFARBE.get(k2.id), k2.name) : null);
+  if (S.farbe === 'konto' && KONTEN.length > 3) eintrag('var(--other)', 'weitere Konten');
+  if (S.farbe === 'kampagne') { eintrag('var(--s1)', S.kampagne ? $('f-kampagne').selectedOptions[0].text : 'alle Kampagnen'); if (S.kampagne) eintrag('var(--other)', 'übrige Kampagnen'); }
+  if (S.farbe === 'status') { eintrag('var(--s1)', 'aktiv'); eintrag('var(--other)', 'pausiert oder aus'); }
+  eintrag(null, 'hohl = unter 1.000 Impressionen, nur Tendenz', true);
+  const s = document.createElement('span'); s.textContent = 'Kreisgröße = ' + $('m-r').selectedOptions[0].text + ' · ' + rows.length + ' Videos' + (S.play ? ' · ' + F.datk(S.von) + '–' + F.datk(S.bis) : ''); leg.appendChild(s);
+  if (!rows.length) gBeschr.append('text').attr('class', 'beschr').attr('x', MW / 2).attr('y', MH / 2).attr('text-anchor', 'middle').text('Keine Video-Ads mit genug Impressionen im Zeitraum');
+}
+function kurzname(a) { const n = a.titel && a.titel.length < 40 ? a.name + ' · ' + a.titel : a.name; return n.length > 46 ? n.slice(0, 44) + '…' : n; }
+function zeigeTip(e, r) {
+  const [px, py] = d3.pointer(e, $('map'));
+  const z = [[r.a.name], ['Werbekonto', KNAME.get(r.a.konto)], ['Kampagne', r.a.kampagne], ['Hook-Rate', F.pct(r.hook)], ['Hold-Rate', F.pct(r.hold)], ['Impressionen', F.int(r.im)], ['Budget', F.eur(r.sp)], ['Klickrate', F.pct(r.ctr)], ['Leads', F.int(r.le)], ['Ausgespielt', F.datk(r.erste) + '–' + F.datk(r.letzte)]];
+  tip.html(''); tip.append('b').text(z[0][0]); z.slice(1).forEach(([k, v]) => { const d = tip.append('div'); d.append('span').text(k); d.append('span').text(v); });
+  const w = $('map').clientWidth; tip.style('display', 'block').style('left', Math.min(px + 14, w - 230) + 'px').style('top', (py + 14) + 'px');
+}
+function spiele() {
+  const b = $('m-play');
+  if (S.play) { clearInterval(S.play); S.play = null; S.fixDomain = null; b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ Zeitraffer'; S.von = S.playAlt[0]; S.bis = S.playAlt[1]; alles(); return; }
+  const fen = +$('m-fenster').value, ende = parseD(MAX_D); let t = d3.utcDay.offset(parseD(MIN_D), fen - 1);
+  if (t > ende) t = ende;
+  const schritt = Math.max(1, Math.round((ende - t) / 864e5 / 60));
+  // Achsen für den ganzen Lauf festhalten, damit die Kreise wandern statt die Achsen
+  const frames = []; for (let d = t; d <= ende; d = d3.utcDay.offset(d, schritt)) frames.push([fmtD(d3.utcDay.offset(d, -(fen - 1))), fmtD(d)]);
+  if (frames.length && frames[frames.length - 1][1] !== MAX_D) frames.push([fmtD(d3.utcDay.offset(ende, -(fen - 1))), MAX_D]);
+  let mxv = 0, myv = 0;
+  frames.forEach(([v, bi]) => rechne(v, bi, S.konten).filter((r) => r.a.format === 'video' && r.im >= S.min && passt(r)).forEach((r) => { if (isFinite(r[S.x])) mxv = Math.max(mxv, r[S.x] || 0); if (isFinite(r[S.y])) myv = Math.max(myv, r[S.y] || 0); }));
+  S.fixDomain = {x: [0, (mxv || .1) * 1.05], y: [0, (myv || .1) * 1.05]};
+  S.playAlt = [S.von, S.bis]; let i = 0; b.setAttribute('aria-pressed', 'true'); b.textContent = '■ Anhalten';
+  const tick = () => { if (i >= frames.length) { spiele(); return; } [S.von, S.bis] = frames[i++]; $('f-preset').value = 'frei'; alles(true); };
+  tick(); S.play = setInterval(tick, 700);
+}
+
+// ---------- Detail ----------
+function waehle(id) { S.sel = id; zeichneMap(false); zeichneDetail(); zeichneKurven(); markiereZeile(); }
+function zeichneDetail() {
+  const el = $('detail'); el.replaceChildren();
+  const r = MAPROWS.find((q) => q.id === S.sel), a = AD.get(S.sel);
+  if (!a) { el.innerHTML = '<p class="klein">Klicke auf einen Kreis oder eine Tabellenzeile, um eine Ad im Detail zu sehen.</p>'; return; }
+  const h = document.createElement('h3'); h.textContent = a.name; el.appendChild(h);
+  const u = document.createElement('p'); u.className = 'klein'; u.textContent = [KNAME.get(a.konto), a.kampagne, a.adset].filter(Boolean).join(' · '); el.appendChild(u);
+  if (a.video) { const v = document.createElement('video'); v.src = a.video; v.controls = true; v.preload = 'metadata'; v.playsInline = true; el.appendChild(v); }
+  else if (a.bild) { const im = document.createElement('img'); im.src = a.bild; im.alt = 'Anzeigenbild'; im.loading = 'lazy'; el.appendChild(im); }
+  if (!r) { const p = document.createElement('p'); p.className = 'klein'; p.textContent = 'Im gewählten Zeitraum nicht ausgespielt.'; el.appendChild(p); }
+  else {
+    const w = document.createElement('div'); w.className = 'werte';
+    const paare = [['Format', a.format === 'video' ? 'Video' + (a.laenge ? ' · ' + F.s(a.laenge) : '') : 'Static'], ['Status', a.status || '–'],
+      ['Angelegt', F.dat(a.angelegt)], ['Ausgespielt', F.datk(r.erste) + '–' + F.datk(r.letzte) + ' (' + r.tage + ' Tage)'],
+      ['Budget', F.eur(r.sp)], ['Impressionen', F.int(r.im)], ['CPM', F.eur(r.cpm)], ['Klickrate', F.pct(r.ctr)], ['€ je Klick', F.eur(r.cpc)],
+      ['Zielseitenaufrufe', F.int(r.lpv)], ['Leads', F.int(r.le)], ['€ je Lead', F.eur(r.cpl)], ['Leads je 100 Aufrufe', F.num(r.l100)]];
+    if (a.format === 'video') paare.splice(4, 0, ['Hook-Rate', F.pct(r.hook)], ['Hold-Rate', F.pct(r.hold)], ['Bis zum Ende', F.pct(r.ende)], ['Ø Wiedergabe', F.s(r.avg)]);
+    paare.forEach(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<span></span><span></span>'; d.firstChild.textContent = k; d.lastChild.textContent = v; w.appendChild(d); });
+    el.appendChild(w);
+    // Tagesverlauf der Ad
+    const tg = T.filter((t) => t.ad === a.id && t.d >= S.von && t.d <= S.bis);
+    if (tg.length > 1) {
+      const W = 300, H = 70, sv = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img').attr('aria-label', 'Budget je Tag dieser Ad');
+      const xs = d3.scaleUtc([parseD(S.von), d3.utcDay.offset(parseD(S.bis), 1)], [2, W - 2]), ys = d3.scaleLinear([0, d3.max(tg, (t) => t.sp) || 1], [H - 14, 4]);
+      const bw = Math.max(1, xs(d3.utcDay.offset(parseD(S.von), 1)) - xs(parseD(S.von)) - 1);
+      sv.selectAll('rect').data(tg).join('rect').attr('x', (t) => xs(parseD(t.d))).attr('width', bw).attr('y', (t) => ys(t.sp)).attr('height', (t) => ys(0) - ys(t.sp)).attr('fill', 'var(--s1)').append('title').text((t) => F.dat(t.d) + ': ' + F.eur(t.sp) + ', ' + F.int(t.im) + ' Impr.');
+      sv.append('text').attr('class', 'beschr').attr('x', 2).attr('y', H - 2).text('Budget je Tag im Zeitraum');
+    }
+  }
+  if (a.hook_text || a.einstieg || a.thema) { const p = document.createElement('p'); p.className = 'text-kurz'; p.textContent = [a.thema && 'Thema: ' + a.thema, a.einstieg && 'Einstieg: ' + a.einstieg, a.hook_text && '„' + a.hook_text + '“'].filter(Boolean).join('\n'); el.appendChild(p); }
+  if (a.titel || a.text) { const p = document.createElement('p'); p.className = 'text-kurz'; p.textContent = [a.titel, a.text].filter(Boolean).join('\n\n'); el.appendChild(p); }
+  if (a.ziel) { const p = document.createElement('p'); p.className = 'klein'; p.textContent = 'Ziel: ' + a.ziel; el.appendChild(p); }
+  const l = document.createElement('a'); l.href = 'https://adsmanager.facebook.com/adsmanager/manage/ads?act=' + encodeURIComponent(a.konto) + '&selected_ad_ids=' + encodeURIComponent(a.id);
+  l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Im Werbeanzeigenmanager öffnen ↗'; el.appendChild(l);
+}
+
+// ---------- Tabellen ----------
+const SP_ADS = [
+  ['name', 'Ad', 'links'], ['konto', 'Konto', 'links'], ['format', 'Format', 'links'], ['erste', 'Erste Ausspielung'], ['letzte', 'Letzte Ausspielung'],
+  ['sp', 'Budget', '', F.eur], ['im', 'Impr.', '', F.int], ['hook', 'Hook', '', F.pct], ['hold', 'Hold', '', F.pct], ['ctr', 'Klickrate', '', F.pct],
+  ['cpc', '€ je Klick', '', F.eur], ['lpv', 'Aufrufe', '', F.int], ['le', 'Leads', '', F.int], ['cpl', '€ je Lead', '', F.eur], ['l100', 'Leads je 100 Aufrufe', '', F.num]];
+function wert(r, k) { if (k === 'name') return r.a.name; if (k === 'konto') return KNAME.get(r.a.konto); if (k === 'format') return r.a.format; return r[k]; }
+function tabelle(id, spalten, rows, opt = {}) {
+  const t = $(id), th = t.tHead, tb = t.tBodies[0]; th.replaceChildren(); tb.replaceChildren();
+  const tr = th.insertRow(); const sort = opt.sort;
+  spalten.forEach(([k, txt, cls]) => { const c = document.createElement('th'); c.textContent = txt; if (cls) c.className = cls;
+    if (sort) { if (sort.key === k) c.setAttribute('aria-sort', sort.dir < 0 ? 'descending' : 'ascending');
+      c.addEventListener('click', () => { sort.dir = sort.key === k ? -sort.dir : (spalten.find((s) => s[0] === k)[2] === 'links' || k === 'cpl' || k === 'cpc' ? 1 : -1); sort.key = k; opt.neu(); }); }
+    tr.appendChild(c); });
+  if (!rows.length) { const c = tb.insertRow().insertCell(); c.colSpan = spalten.length; c.className = 'leer'; c.textContent = 'Keine Daten im gewählten Zeitraum.'; return; }
+  rows.forEach((r) => { const z = tb.insertRow(); if (opt.zeile) opt.zeile(z, r);
+    spalten.forEach(([k, , cls, f]) => { const c = z.insertCell(); if (cls) c.className = cls; const v = opt.wert ? opt.wert(r, k) : r[k];
+      c.textContent = f ? f(v) : (k === 'erste' || k === 'letzte' || k === 'start' ? F.dat(v) : (v ?? '–')); }); });
+}
+function zeichneTabelle() {
+  let rows = MAPROWS.filter((r) => !S.format || r.a.format === S.format);
+  const {key, dir} = S.sort;
+  rows.sort((a, b) => { const va = wert(a, key), vb = wert(b, key); if (va == null) return 1; if (vb == null) return -1; return (typeof va === 'string' ? va.localeCompare(vb, LOC) : va - vb) * dir; });
+  tabelle('t-ads', SP_ADS, rows, {sort: S.sort, neu: zeichneTabelle, wert,
+    zeile: (z, r) => { z.dataset.id = r.id; z.setAttribute('aria-selected', r.id === S.sel); z.addEventListener('click', () => waehle(r.id)); } });
+  // Name-Zelle anreichern
+  [...$('t-ads').tBodies[0].rows].forEach((z) => { const r = MAPROWS.find((q) => q.id === z.dataset.id); if (!r) return; const c = z.cells[0]; c.className = 'links name'; c.title = r.a.name + (r.a.titel ? ' · ' + r.a.titel : '');
+    const p = document.createElement('i'); p.className = 'punkt'; p.style.background = KFARBE.get(r.a.konto); c.prepend(p);
+    if (r.tendenz) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Tendenz'; c.appendChild(b); }
+    z.cells[2].textContent = r.a.format === 'video' ? 'Video' : 'Static'; });
+}
+function markiereZeile() { [...$('t-ads').tBodies[0].rows].forEach((z) => z.setAttribute('aria-selected', z.dataset.id === S.sel)); }
+function gruppen(rows, schl, name) {
+  return d3.rollups(rows, (v) => {
+    const s = (k) => d3.sum(v, (r) => r[k] || 0); const vid = v.filter((r) => r.p3);
+    const sp = s('sp'), im = s('im'), kl = s('kl'), lpv = s('lpv'), le = s('le'), p3 = d3.sum(vid, (r) => r.p3), imv = d3.sum(vid, (r) => r.im), th = d3.sum(vid, (r) => r.th);
+    return {name: name(v[0]), n: v.length, sp, im, kl, lpv, le, ctr: im ? kl / im : null, cpa: lpv ? sp / lpv : null, cpl: le ? sp / le : null, l100: lpv ? le / lpv * 100 : null,
+      hook: imv ? p3 / imv : null, hold: p3 ? th / p3 : null, start: d3.min(v, (r) => r.erste), ende: d3.max(v, (r) => r.letzte)};
+  }, schl).map(([, o]) => o).sort((a, b) => b.sp - a.sp);
+}
+const SP_GRUPPE = [['name', '', 'links'], ['n', 'Ads', '', F.int], ['start', 'Von'], ['ende', 'Bis'], ['sp', 'Budget', '', F.eur], ['im', 'Impr.', '', F.int], ['ctr', 'Klickrate', '', F.pct],
+  ['lpv', 'Aufrufe', '', F.int], ['cpa', '€ je Aufruf', '', F.eur], ['le', 'Leads', '', F.int], ['cpl', '€ je Lead', '', F.eur], ['l100', 'Leads je 100 Aufrufe', '', F.num]];
+function mitTitel(sp, t) { const s = sp.map((x) => x.slice()); s[0][1] = t; return s; }
+function zeichneGruppen(rows) {
+  const fm = (a) => a.format === 'video' ? 'Video' : 'Static';
+  tabelle('t-kampagnen', mitTitel(SP_GRUPPE, 'Kampagne · Format'), gruppen(rows, (r) => r.a.kampagne_id + '|' + r.a.format, (r) => r.a.kampagne + ' · ' + fm(r.a)));
+  tabelle('t-ziele', mitTitel(SP_GRUPPE, 'Zielseite'), gruppen(rows.filter((r) => r.a.ziel), (r) => r.a.ziel, (r) => r.a.ziel));
+  const ein = rows.filter((r) => r.a.einstieg && r.a.format === 'video' && r.p3);
+  $('sek-einstiege').hidden = !ADS.some((a) => a.einstieg);
+  if (ein.length || ADS.some((a) => a.einstieg)) {
+    const g = gruppen(ein, (r) => r.a.einstieg, (r) => r.a.einstieg).sort((a, b) => (b.hook || 0) - (a.hook || 0));
+    tabelle('t-einstiege', [['name', 'Einstieg', 'links'], ['n', 'Videos', '', F.int], ['im', 'Impr.', '', F.int], ['hook', 'Hook', '', F.pct], ['hold', 'Hold', '', F.pct], ['ctr', 'Klickrate', '', F.pct], ['le', 'Leads', '', F.int], ['cpl', '€ je Lead', '', F.eur]], g);
+  }
+  // Monate aus den Tageszeilen
+  const mon = new Map();
+  for (const t of T) { if (t.d < S.von || t.d > S.bis) continue; const a = AD.get(t.ad); if (!a || !S.konten.has(a.konto) || !passt({a})) continue;
+    const k = t.d.slice(0, 7) + '|' + a.format; let o = mon.get(k); if (!o) { o = {m: t.d.slice(0, 7), f: a.format, sp: 0, im: 0, kl: 0, lpv: 0, le: 0, ads: new Set()}; mon.set(k, o); }
+    o.sp += t.sp; o.im += t.im; o.kl += t.kl; o.lpv += t.lpv; o.le += t.le; if (t.im) o.ads.add(t.ad); }
+  const mrows = [...mon.values()].sort((a, b) => d3.ascending(a.m + a.f, b.m + b.f)).map((o) => ({name: d3.utcFormat('%B %Y')(parseD(o.m + '-01')) + ' · ' + (o.f === 'video' ? 'Video' : 'Static'),
+    n: o.ads.size, sp: o.sp, im: o.im, ctr: o.im ? o.kl / o.im : null, lpv: o.lpv, cpa: o.lpv ? o.sp / o.lpv : null, le: o.le, cpl: o.le ? o.sp / o.le : null, l100: o.lpv ? o.le / o.lpv * 100 : null}));
+  tabelle('t-monate', [['name', 'Monat · Format', 'links'], ['n', 'Ads', '', F.int], ['sp', 'Budget', '', F.eur], ['im', 'Impr.', '', F.int], ['ctr', 'Klickrate', '', F.pct], ['lpv', 'Aufrufe', '', F.int], ['cpa', '€ je Aufruf', '', F.eur], ['le', 'Leads', '', F.int], ['cpl', '€ je Lead', '', F.eur], ['l100', 'Leads je 100 Aufrufe', '', F.num]], mrows);
+}
+
+// ---------- Kurven ----------
+function zeichneKurven() {
+  const el = $('kurven'); el.replaceChildren(); const leg = $('kurven-legende'); leg.replaceChildren();
+  let rows = MAPROWS.filter((r) => r.kurve && r.a.laenge && r.im >= S.min).sort((a, b) => b.im - a.im).slice(0, 10);
+  const sel = MAPROWS.find((r) => r.id === S.sel && r.kurve && r.a.laenge); if (sel && !rows.includes(sel)) rows.push(sel);
+  if (!rows.length) { el.innerHTML = '<p class="leer">Keine Videos mit bekannter Länge im Zeitraum.</p>'; return; }
+  const W = 860, H = 300, m = {l: 48, r: 16, t: 10, b: 30};
+  const x = d3.scaleLinear([0, d3.max(rows, (r) => r.a.laenge)], [m.l, W - m.r]), y = d3.scaleLinear([0, 1], [H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img').attr('aria-label', 'Aufmerksamkeitskurven');
+  svg.append('g').attr('class', 'raster').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(10).tickFormat((v) => v + ' s').tickSizeOuter(0));
+  svg.append('g').attr('class', 'achse').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => v * 100 + ' %').tickSize(0)).call((g) => g.select('.domain').remove());
+  const line = d3.line().x((p) => x(p[0])).y((p) => y(p[1])).curve(d3.curveMonotoneX);
+  rows.forEach((r) => { const istSel = r.id === S.sel;
+    svg.append('path').datum(r.kurve).attr('d', line).attr('fill', 'none').attr('stroke', istSel ? 'var(--sel)' : farbe(r)).attr('stroke-width', istSel ? 3 : 1.6).attr('opacity', S.sel && !istSel ? .45 : .9)
+      .style('cursor', 'pointer').on('click', () => waehle(r.id)).append('title').text(r.a.name + ' · Hook ' + F.pct(r.hook) + ' · bis zum Ende ' + F.pct(r.ende)); });
+  const tops = rows.slice().sort((a, b) => (b.kurve[b.kurve.length - 1][1]) - (a.kurve[a.kurve.length - 1][1])).slice(0, 3);
+  tops.forEach((r) => { const p = r.kurve[r.kurve.length - 1]; svg.append('text').attr('class', 'beschr').attr('x', x(p[0]) - 4).attr('y', y(p[1]) - 6).attr('text-anchor', 'end').text(kurzname(r.a)); });
+  const s = document.createElement('span'); s.textContent = 'Farbe wie in der Map · dick = gewählte Ad · Klick auf eine Linie wählt die Ad'; leg.appendChild(s);
+}
+
+// ---------- CSV ----------
+function csv() {
+  const k = ['id', 'name', 'konto', 'kampagne', 'adset', 'format', 'angelegt', 'erste', 'letzte', 'sp', 'im', 'hook', 'hold', 'ende', 'ctr', 'cpc', 'lpv', 'le', 'cpl', 'l100', 'ziel'];
+  const z = [k.join(';')].concat(MAPROWS.map((r) => k.map((x) => { let v = ['name', 'kampagne', 'adset', 'format', 'angelegt', 'ziel'].includes(x) ? r.a[x] : x === 'konto' ? KNAME.get(r.a.konto) : r[x];
+    if (typeof v === 'number') v = String(Math.round(v * 10000) / 10000).replace('.', ','); return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }).join(';')));
+  const b = new Blob(['﻿' + z.join('\n')], {type: 'text/csv;charset=utf-8'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+  a.download = 'meta-ads_' + S.von + '_' + S.bis + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ---------- Gesamt ----------
+function alles(anim) {
+  $('f-von').value = S.von; $('f-bis').value = S.bis;
+  MAPROWS = rechne(S.von, S.bis, S.konten).filter(passt);
+  zeichneKacheln(MAPROWS); zeichneMap(anim !== false); zeichneTabelle(); zeichneGruppen(MAPROWS); zeichneKurven(); zeichneDetail();
+  if (!S.play) setzeBrush();
+  $('untertitel').textContent = KONTEN.filter((k) => S.konten.has(k.id)).map((k) => k.name).join(' · ') + ' — ' + F.dat(S.von) + ' bis ' + F.dat(S.bis);
+}
+$('stand').textContent = 'Datenstand ' + F.dat((D.meta.erstellt || '').slice(0, 10)) + ' · Ausspielung ' + F.dat(MIN_D) + ' bis ' + F.dat(MAX_D) + ' · ' + ADS.length + ' Ads';
+if ((D.meta.luecken || []).length) {
+  const l = D.meta.luecken, el = $('luecken'); el.hidden = false;
+  const fehl = d3.sum(l, (x) => x.gesamt - x.tage);
+  el.innerHTML = '<b></b><p class="sub"></p>';
+  el.firstChild.textContent = 'Unvollständige Tageswerte bei ' + l.length + ' Ads';
+  el.lastChild.textContent = 'Meta hat für diese Ads nicht alle Tage geliefert, es fehlen ' + F.eur(fehl) + ' Budget. Summen und Raten dieser Ads sind zu niedrig: '
+    + l.slice(0, 6).map((x) => x.name).join(', ') + (l.length > 6 ? ' …' : '') + '. Abhilfe: Abruf erneut starten („Aktualisieren“), er holt Lücken gezielt nach.';
+}
+baueFilter(); baueMap(); zeichneZeit(); alles(false);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(zeichneZeit, 200); });
+})();
+</script>
+</body>
+</html>
